@@ -7,10 +7,52 @@
     // Persistence
     BEST_SCORE_KEY: 'flood_escape_best_score_v1',
 
-    // Logical world width; height expands dynamically per sector
+    // Logical building dimensions (entire building fits within a single screen)
     WORLD_WIDTH: 900,
     WALL_THICKNESS: 36,
     PIXELS_PER_METER: 10,
+
+    // Single-screen building structure & configurable climbing platforms
+    // y = 0 is the ground floor; upward is negative y.
+    BUILDING: {
+      TOTAL_HEIGHT: 660,
+      PADDING_X: 28,
+      PADDING_Y: 36,
+      FLOOR_COUNT: 6,          // Horizontal story dividers
+      WINDOWS_PER_FLOOR: 4,    // Windows across each building story
+      WINDOW_WIDTH: 68,
+      WINDOW_HEIGHT: 48,
+      EXIT_WIDTH: 108,
+      EXIT_HEIGHT: 58,
+      // Vertically arranged, easily configurable climbing platform definitions
+      PLATFORMS: [
+        // Row 1 (ground -> 1st climb)
+        { x: 110, y: -96,  w: 190, h: 18, type: 'solid' },
+        { x: 560, y: -116, w: 185, h: 18, type: 'solid' },
+        // Row 2
+        { x: 320, y: -196, w: 210, h: 18, type: 'solid' },
+        // Row 3
+        { x: 96,  y: -286, w: 175, h: 18, type: 'solid' },
+        { x: 575, y: -296, w: 175, h: 18, type: 'crumbly' },
+        // Row 4
+        { x: 300, y: -386, w: 195, h: 18, type: 'moving', range: 95, speed: 1.45, phase: 0 },
+        // Row 5
+        { x: 110, y: -476, w: 170, h: 18, type: 'solid' },
+        { x: 590, y: -486, w: 170, h: 18, type: 'solid' },
+        // Row 6 (approach to roof exit)
+        { x: 315, y: -566, w: 270, h: 20, type: 'solid' }
+      ],
+      // Optional collectible orb positions
+      ORBS: [
+        { x: 205, y: -132 },
+        { x: 652, y: -152 },
+        { x: 425, y: -232 },
+        { x: 183, y: -322 },
+        { x: 662, y: -332 },
+        { x: 195, y: -512 },
+        { x: 675, y: -522 }
+      ]
+    },
 
     // Player dimensions & physics
     PLAYER_WIDTH: 28,
@@ -31,12 +73,8 @@
     WALL_JUMP_Y: -590,
 
     // Level scaling & scoring
-    BASE_LEVEL_HEIGHT: 1950,
-    HEIGHT_PER_LEVEL: 380,
     PLATFORM_HEIGHT: 18,
     CRUMBLE_DURATION: 0.55,
-    EXIT_WIDTH: 112,
-    EXIT_HEIGHT: 68,
     ORB_SCORE: 100,
     EXIT_BONUS: 250,
 
@@ -46,9 +84,9 @@
     CAMERA_SMOOTHING: 6.5,
 
     // Water physics
-    BASE_WATER_SPEED: 34,
-    WATER_SPEED_PER_LEVEL: 9,
-    MAX_WATER_SPEED: 115,
+    BASE_WATER_SPEED: 22,
+    WATER_SPEED_PER_LEVEL: 6,
+    MAX_WATER_SPEED: 85,
 
     // Visual ambience
     RAIN_DROP_COUNT: 65,
@@ -57,9 +95,13 @@
     COLORS: {
       bgTop: '#08111f',
       bgBottom: '#040812',
-      shaftFill: '#091224',
-      wallFill: '#111a2d',
-      wallEdge: '#233554',
+      shaftFill: '#0b1528',
+      wallFill: '#142038',
+      wallEdge: '#2c4268',
+      floorBeam: '#1d2f4f',
+      windowFrame: '#334e75',
+      windowDark: '#07111f',
+      windowLit: 'rgba(56, 189, 248, 0.22)',
       platSolid: '#1f3250',
       platSolidTop: '#4f7cac',
       platMoving: '#1e3a4c',

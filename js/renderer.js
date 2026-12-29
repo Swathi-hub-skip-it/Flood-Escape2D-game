@@ -5,7 +5,7 @@
 
   /**
    * Pure HTML5 Canvas 2D renderer.
-   * Reads a state snapshot from GameEngine and performs no game logic mutations.
+   * Frames the entire building within a single responsive screen.
    */
   class Renderer {
     constructor(canvas) {
@@ -44,7 +44,7 @@
 
     render(snapshot) {
       const ctx = this.ctx;
-      const { level, player, water, particles, cameraY, time, mode } = snapshot;
+      const { level, player, water, particles, time, mode } = snapshot;
 
       ctx.clearRect(0, 0, this.width, this.height);
 
@@ -55,21 +55,28 @@
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, this.width, this.height);
 
-      // Responsive scale so the shaft fits cleanly across desktop and mobile
-      const scale = Math.min(this.width / level.width, Math.max(0.55, this.height / 760));
-      const worldScreenW = level.width * scale;
+      // Fit the entire building within a single screen (responsive desktop & mobile)
+      const padX = CONFIG.BUILDING.PADDING_X;
+      const padY = CONFIG.BUILDING.PADDING_Y;
+      const fullBuildingH = level.totalHeight + 36; // include ground slab
+      const scale = Math.min(
+        (this.width - padX * 2) / level.width,
+        (this.height - padY * 2) / fullBuildingH
+      );
+      const safeScale = Math.max(0.25, scale);
+      const worldScreenW = level.width * safeScale;
       const offsetX = (this.width - worldScreenW) * 0.5;
-      const offsetY = this.height * 0.56 - cameraY * scale;
+      const buildingMidY = (level.topY + level.floorY + 36) * 0.5;
+      const offsetY = this.height * 0.52 - buildingMidY * safeScale;
 
       this.drawRain(ctx, time);
 
       ctx.save();
       ctx.translate(offsetX, offsetY);
-      ctx.scale(scale, scale);
+      ctx.scale(safeScale, safeScale);
 
-      const viewH = this.height / scale;
-      this.drawShaftBackground(ctx, level, cameraY, viewH);
-      this.drawWalls(ctx, level, cameraY, viewH);
+      this.drawBuildingInterior(ctx, level);
+      this.drawWallsAndRoof(ctx, level);
       this.drawExit(ctx, level.exit, time);
       this.drawPlatforms(ctx, level.platforms, time);
       this.drawOrbs(ctx, level.orbs, time);
@@ -77,7 +84,7 @@
         this.drawPlayer(ctx, player);
       }
       this.drawParticles(ctx, particles);
-      this.drawWater(ctx, level, water, cameraY, viewH);
+      this.drawWater(ctx, level, water);
 
       ctx.restore();
 
@@ -132,46 +139,92 @@
       ctx.restore();
     }
 
-    drawShaftBackground(ctx, level, cameraY, viewH) {
+    drawBuildingInterior(ctx, level) {
       const innerL = level.wallThickness;
       const innerW = level.width - level.wallThickness * 2;
-      const startY = cameraY - viewH * 0.8;
-      const endY = cameraY + viewH * 0.8;
 
+      // Building interior shell
       ctx.fillStyle = CONFIG.COLORS.shaftFill;
-      ctx.fillRect(innerL, startY, innerW, endY - startY);
+      ctx.fillRect(innerL, level.topY, innerW, level.totalHeight + 36);
 
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < level.girders.length; i++) {
-        const gy = level.girders[i];
-        if (gy < startY - 40 || gy > endY + 40) continue;
-        ctx.fillStyle = 'rgba(30, 41, 59, 0.42)';
-        ctx.fillRect(innerL, gy - 8, innerW, 16);
-        ctx.beginPath();
-        ctx.moveTo(innerL, gy);
-        ctx.lineTo(innerL + innerW, gy);
-        ctx.stroke();
+      // Vertical structural support columns
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.52)';
+      ctx.fillRect(innerL + 36, level.topY, 14, level.totalHeight);
+      ctx.fillRect(innerL + innerW - 50, level.topY, 14, level.totalHeight);
+      ctx.fillRect(level.width * 0.5 - 7, level.topY, 14, level.totalHeight);
 
-        const meters = Math.max(0, Math.round(Math.abs(gy) / CONFIG.PIXELS_PER_METER));
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
-        ctx.font = '700 13px "Segoe UI", sans-serif';
-        ctx.fillText(meters + 'm', innerL + 14, gy - 14);
+      // Reusable building floors: horizontal beams & windows
+      const floors = level.floors || [];
+      for (let i = 0; i < floors.length; i++) {
+        const f = floors[i];
+
+        // Story beam / girder
+        ctx.fillStyle = CONFIG.COLORS.floorBeam;
+        ctx.fillRect(innerL, f.beamY - 6, innerW, 12);
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.08)';
+        ctx.fillRect(innerL, f.beamY - 6, innerW, 2);
+
+        // Floor number badge
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.font = '700 11px "Segoe UI", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('F' + f.index, innerL + 10, f.baseY - 12);
+
+        // Windows on this story
+        for (let j = 0; j < f.windows.length; j++) {
+          const w = f.windows[j];
+          ctx.fillStyle = w.lit ? CONFIG.COLORS.windowLit : CONFIG.COLORS.windowDark;
+          ctx.fillRect(w.x, w.y, w.w, w.h);
+
+          // Window frame & cross mullions
+          ctx.strokeStyle = CONFIG.COLORS.windowFrame;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(w.x, w.y, w.w, w.h);
+          ctx.beginPath();
+          ctx.moveTo(w.x + w.w * 0.5, w.y);
+          ctx.lineTo(w.x + w.w * 0.5, w.y + w.h);
+          ctx.moveTo(w.x, w.y + w.h * 0.52);
+          ctx.lineTo(w.x + w.w, w.y + w.h * 0.52);
+          ctx.stroke();
+
+          // Window sill
+          ctx.fillStyle = '#253858';
+          ctx.fillRect(w.x - 4, w.y + w.h, w.w + 8, 5);
+        }
       }
     }
 
-    drawWalls(ctx, level, cameraY, viewH) {
-      const startY = cameraY - viewH * 0.8;
-      const h = viewH * 1.6;
+    drawWallsAndRoof(ctx, level) {
       const wt = level.wallThickness;
+      const wallH = level.totalHeight + 36;
 
+      // Left & right structural walls
       ctx.fillStyle = CONFIG.COLORS.wallFill;
-      ctx.fillRect(0, startY, wt, h);
-      ctx.fillRect(level.width - wt, startY, wt, h);
+      ctx.fillRect(0, level.topY, wt, wallH);
+      ctx.fillRect(level.width - wt, level.topY, wt, wallH);
 
+      // Horizontal wall seam lines
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+      ctx.lineWidth = 1;
+      for (let y = level.floorY; y >= level.topY; y -= 24) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(wt, y);
+        ctx.moveTo(level.width - wt, y);
+        ctx.lineTo(level.width, y);
+        ctx.stroke();
+      }
+
+      // Inner wall trim
       ctx.fillStyle = CONFIG.COLORS.wallEdge;
-      ctx.fillRect(wt - 4, startY, 4, h);
-      ctx.fillRect(level.width - wt, startY, 4, h);
+      ctx.fillRect(wt - 4, level.topY, 4, wallH);
+      ctx.fillRect(level.width - wt, level.topY, 4, wallH);
+
+      // Roof cap / cornice
+      ctx.fillStyle = '#1b2c49';
+      ctx.fillRect(-6, level.topY - 14, level.width + 12, 16);
+      ctx.fillStyle = '#38547d';
+      ctx.fillRect(-6, level.topY - 14, level.width + 12, 4);
     }
 
     drawPlatforms(ctx, platforms, time) {
@@ -181,6 +234,13 @@
 
         const jitterX = p.crumbling ? Math.sin(time * 65) * 3 : 0;
         const x = p.x + jitterX;
+
+        // Subtle support brackets beneath elevated platforms
+        if (p.y < 0) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+          ctx.fillRect(x + 10, p.y + p.h, 8, 8);
+          ctx.fillRect(x + p.w - 18, p.y + p.h, 8, 8);
+        }
 
         let fill = CONFIG.COLORS.platSolid;
         let top = CONFIG.COLORS.platSolidTop;
@@ -208,11 +268,11 @@
       for (let i = 0; i < orbs.length; i++) {
         const o = orbs[i];
         if (o.collected) continue;
-        const bobY = o.y + Math.sin(time * 3.8 + o.bobPhase) * 5;
+        const bobY = o.y + Math.sin(time * 3.8 + o.bobPhase) * 4;
 
         ctx.fillStyle = CONFIG.COLORS.orbGlow;
         ctx.beginPath();
-        ctx.arc(o.x, bobY, o.r * 2.0, 0, Math.PI * 2);
+        ctx.arc(o.x, bobY, o.r * 1.9, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = CONFIG.COLORS.orb;
@@ -237,12 +297,12 @@
         10,
         exit.x + exit.w * 0.5,
         exit.y + exit.h * 0.5,
-        exit.w * 1.15
+        exit.w * 1.05
       );
-      glow.addColorStop(0, `rgba(45, 212, 191, ${0.42 * pulse})`);
+      glow.addColorStop(0, `rgba(45, 212, 191, ${0.4 * pulse})`);
       glow.addColorStop(1, 'rgba(45, 212, 191, 0)');
       ctx.fillStyle = glow;
-      ctx.fillRect(exit.x - 60, exit.y - 60, exit.w + 120, exit.h + 100);
+      ctx.fillRect(exit.x - 50, exit.y - 50, exit.w + 100, exit.h + 80);
 
       ctx.fillStyle = '#0f2933';
       ctx.strokeStyle = CONFIG.COLORS.exitGlow;
@@ -255,7 +315,7 @@
       ctx.fillStyle = CONFIG.COLORS.exitGlow;
       ctx.font = '800 14px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('EXIT', exit.x + exit.w * 0.5, exit.y + exit.h * 0.56);
+      ctx.fillText('EXIT', exit.x + exit.w * 0.5, exit.y + exit.h * 0.58);
       ctx.restore();
     }
 
@@ -271,7 +331,6 @@
       ctx.save();
       ctx.translate(cx, bottomY);
 
-      // Soft ground contact shadow when grounded
       if (player.onGround) {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
         ctx.beginPath();
@@ -281,20 +340,17 @@
 
       ctx.scale(scaleX * player.facing, scaleY);
 
-      // Back arm
       ctx.fillStyle = '#0369a1';
       ctx.beginPath();
       this._roundedRect(ctx, -4 - armSwing * 0.6, -24, 6, 12, 3);
       ctx.fill();
 
-      // Boots / legs
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
       this._roundedRect(ctx, -9 + stride, -11, 7, 11, 2.5);
       this._roundedRect(ctx, 2 - stride, -11, 7, 11, 2.5);
       ctx.fill();
 
-      // Survival backpack / oxygen tank
       ctx.fillStyle = '#475569';
       ctx.beginPath();
       this._roundedRect(ctx, -17, -27, 7, 16, 3);
@@ -304,7 +360,6 @@
       ctx.arc(-13.5, -23, 1.8, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rescue suit torso with reflective vest stripe
       ctx.fillStyle = CONFIG.COLORS.playerSuit;
       ctx.beginPath();
       this._roundedRect(ctx, -11, -28, 22, 19, 6);
@@ -312,25 +367,21 @@
       ctx.fillStyle = '#facc15';
       ctx.fillRect(-10, -21, 20, 3);
 
-      // Front arm
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
       this._roundedRect(ctx, 2 + armSwing * 0.6, -24, 6, 12, 3);
       ctx.fill();
 
-      // Helmet
       ctx.fillStyle = CONFIG.COLORS.playerBody;
       ctx.beginPath();
       this._roundedRect(ctx, -10.5, -40, 21, 16, 7);
       ctx.fill();
 
-      // Glowing visor
       ctx.fillStyle = CONFIG.COLORS.playerVisor;
       ctx.beginPath();
       this._roundedRect(ctx, -1, -36, 10.5, 7.5, 3);
       ctx.fill();
 
-      // Small headlamp glow facing forward
       ctx.fillStyle = 'rgba(34, 211, 238, 0.14)';
       ctx.beginPath();
       ctx.moveTo(9, -32.5);
@@ -355,8 +406,10 @@
       ctx.globalAlpha = 1;
     }
 
-    drawWater(ctx, level, water, cameraY, viewH) {
-      const bottomY = Math.max(water.y + 900, cameraY + viewH);
+    drawWater(ctx, level, water) {
+      const bottomY = level.floorY + 36;
+      if (water.y > bottomY + 120) return;
+
       const wt = level.wallThickness;
       const startX = wt;
       const endX = level.width - wt;
@@ -367,14 +420,15 @@
       ctx.moveTo(startX, bottomY);
       for (let x = startX; x <= endX + step; x += step) {
         const clampedX = Math.min(x, endX);
-        ctx.lineTo(clampedX, water.surfaceHeightAt(clampedX));
+        const sy = Math.min(bottomY, Math.max(level.topY, water.surfaceHeightAt(clampedX)));
+        ctx.lineTo(clampedX, sy);
       }
       ctx.lineTo(endX, bottomY);
       ctx.closePath();
 
-      const grad = ctx.createLinearGradient(0, water.y - 20, 0, water.y + 380);
+      const grad = ctx.createLinearGradient(0, water.y - 20, 0, bottomY);
       grad.addColorStop(0, CONFIG.COLORS.waterMid);
-      grad.addColorStop(0.28, CONFIG.COLORS.waterDeep);
+      grad.addColorStop(0.35, CONFIG.COLORS.waterDeep);
       grad.addColorStop(1, 'rgba(3, 18, 42, 0.98)');
       ctx.fillStyle = grad;
       ctx.fill();
@@ -382,7 +436,7 @@
       ctx.beginPath();
       for (let x = startX; x <= endX + step; x += step) {
         const clampedX = Math.min(x, endX);
-        const sy = water.surfaceHeightAt(clampedX);
+        const sy = Math.min(bottomY, Math.max(level.topY, water.surfaceHeightAt(clampedX)));
         if (x === startX) ctx.moveTo(clampedX, sy);
         else ctx.lineTo(clampedX, sy);
       }

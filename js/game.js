@@ -33,7 +33,7 @@
       this.water = new FE.FloodWater();
       this.water.reset(1, this.level.floorY);
 
-      this.cameraY = this.player.y - 110;
+      this.cameraY = this.level.topY * 0.5;
       this.elapsed = 0;
       this._emitHUD();
     }
@@ -84,7 +84,7 @@
       this.water.reset(this.levelNum, this.level.floorY);
       this.particles.clear();
       this.input.reset();
-      this.cameraY = this.player.y - 110;
+      this.cameraY = this.level.topY * 0.5;
       this._emitHUD();
     }
 
@@ -136,7 +136,7 @@
 
       if (this.mode === 'title') {
         this.water.update(dt, this.player.y, false);
-        this.cameraY = -180 + Math.sin(this.elapsed * 0.35) * 45;
+        this.cameraY = this.level.topY * 0.5;
         this._updatePlatforms(dt);
         return;
       }
@@ -163,9 +163,8 @@
       }
       this._emitHUD();
 
-      // Smooth vertical camera tracking
-      const targetCamY = this.player.y + CONFIG.CAMERA_OFFSET_Y;
-      this.cameraY += (targetCamY - this.cameraY) * Math.min(1, dt * CONFIG.CAMERA_SMOOTHING);
+      // Keep the entire building framed within the single screen
+      this.cameraY = this.level.topY * 0.5;
 
       if (this.water.isPlayerSubmerged(this.player)) {
         this._triggerGameOver();
