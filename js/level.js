@@ -182,7 +182,8 @@
       x: W * 0.5 - exitW * 0.5,
       y: (topPlat ? topPlat.y : topY + 90) - exitH,
       w: exitW,
-      h: exitH
+      h: exitH,
+      label: (data && data.exitLabel) || 'EXIT'
     };
 
     // Configurable player spawn & per-level checkpoints

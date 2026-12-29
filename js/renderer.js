@@ -279,6 +279,9 @@
         } else if (p.type === 'crumbly') {
           fill = CONFIG.COLORS.platCrumbly;
           top = CONFIG.COLORS.platCrumblyTop;
+        } else if (p.type === 'final') {
+          fill = '#29243d';
+          top = '#c4b5fd';
         }
 
         ctx.fillStyle = fill;
@@ -290,6 +293,13 @@
         ctx.beginPath();
         this._roundedRect(ctx, x, p.y, p.w, 5, [5, 5, 0, 0]);
         ctx.fill();
+
+        if (p.type === 'final') {
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(x + 14, p.y + p.h - 4, p.w - 28, 2);
+          ctx.fillRect(x + 14, p.y + p.h + 3, 10, 3);
+          ctx.fillRect(x + p.w - 24, p.y + p.h + 3, 10, 3);
+        }
       }
     }
 
@@ -534,9 +544,10 @@
       ctx.stroke();
 
       ctx.fillStyle = color;
-      ctx.font = '800 13px "Segoe UI", sans-serif';
+      const label = isUnlocked ? (exit.label || 'EXIT') : 'LOCKED';
+      ctx.font = '800 ' + (label.length > 6 ? '14px' : '13px') + ' "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(isUnlocked ? 'EXIT' : 'LOCKED', exit.x + exit.w * 0.5, exit.y + exit.h * 0.58);
+      ctx.fillText(label, exit.x + exit.w * 0.5, exit.y + exit.h * 0.58);
       ctx.restore();
     }
 
