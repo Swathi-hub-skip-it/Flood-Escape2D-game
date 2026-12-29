@@ -237,6 +237,7 @@
       checkpoints,
       platforms,
       obstacles,
+      colliders: platforms.concat(obstacles),
       hazards,
       orbs,
       exit,

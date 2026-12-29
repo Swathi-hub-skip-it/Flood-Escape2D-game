@@ -57,6 +57,10 @@
       this.playTone(580, 980, 0.16, 'sine', 0.08);
     }
 
+    target() {
+      this.playTone(520, 760, 0.12, 'triangle', 0.065);
+    }
+
     splash() {
       this.playTone(190, 55, 0.35, 'sawtooth', 0.07);
     }
@@ -64,6 +68,10 @@
     clear() {
       this.playTone(440, 660, 0.18, 'triangle', 0.08);
       setTimeout(() => this.playTone(660, 880, 0.24, 'triangle', 0.08), 110);
+    }
+
+    crumble() {
+      this.playTone(110, 48, 0.16, 'triangle', 0.055);
     }
   }
 

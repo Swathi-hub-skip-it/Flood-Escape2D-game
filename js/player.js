@@ -98,20 +98,26 @@
 
       this.vx = Math.max(-CONFIG.MOVE_SPEED, Math.min(CONFIG.MOVE_SPEED, this.vx));
 
-      // Jump execution: strictly when grounded (with jump buffer for responsiveness)
-      if (this.jumpBufferTimer > 0 && this.onGround) {
-        this.vy = CONFIG.JUMP_VELOCITY;
+      // Buffered jumps also accept a short coyote window and a wall kick.
+      if (this.jumpBufferTimer > 0 && (this.onGround || this.coyoteTimer > 0 || this.wallDir !== 0)) {
+        const wallJump = !this.onGround && this.coyoteTimer <= 0 && this.wallDir !== 0;
+        this.vy = wallJump ? CONFIG.WALL_JUMP_Y : CONFIG.JUMP_VELOCITY;
+        if (wallJump) {
+          this.vx = -this.wallDir * CONFIG.WALL_JUMP_X;
+          this.facing = -this.wallDir;
+        }
         this.onGround = false;
         this.coyoteTimer = 0;
         this.jumpBufferTimer = 0;
         this.squash = 0.78;
-        sound.jump();
-        particles.burst(this.x + this.w * 0.5, this.y + this.h, 7, {
-          color: '#93c5fd',
+        if (wallJump) sound.wallJump();
+        else sound.jump();
+        particles.burst(this.x + this.w * 0.5, this.y + this.h, wallJump ? 9 : 7, {
+          color: wallJump ? '#fbbf24' : '#93c5fd',
           speedMin: 30,
-          speedMax: 110,
-          angleMin: Math.PI * 1.1,
-          angleMax: Math.PI * 1.9,
+          speedMax: wallJump ? 145 : 110,
+          angleMin: wallJump ? (this.wallDir < 0 ? -0.8 : Math.PI + 0.8) : Math.PI * 1.1,
+          angleMax: wallJump ? (this.wallDir < 0 ? 0.8 : Math.PI + 2.4) : Math.PI * 1.9,
           gravity: 200,
           lifeMax: 0.35
         });
@@ -137,7 +143,7 @@
 
       const platforms = level.platforms || [];
       const obstacles = level.obstacles || [];
-      const colliders = platforms.concat(obstacles);
+      const colliders = level.colliders || platforms.concat(obstacles);
 
       for (let i = 0; i < colliders.length; i++) {
         const p = colliders[i];

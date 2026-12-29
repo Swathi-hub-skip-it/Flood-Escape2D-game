@@ -178,9 +178,8 @@
     }
 
     update(dt) {
-      this.elapsed += dt;
-
       if (this.mode === 'title') {
+        this.elapsed += dt;
         this.water.update(dt, this.player.y, false);
         this.cameraY = this.level.topY * 0.5;
         this._updatePlatforms(dt);
@@ -193,6 +192,7 @@
         return;
       }
 
+      this.elapsed += dt;
       this.runTime += dt;
       this._updatePlatforms(dt);
       this._updateHazards();
@@ -292,6 +292,7 @@
           p.crumbleTimer -= dt;
           if (p.crumbleTimer <= 0) {
             p.broken = true;
+            this.sound.crumble();
             this.particles.burst(p.x + p.w * 0.5, p.y + p.h * 0.5, 10, {
               color: CONFIG.COLORS.platCrumblyTop,
               speedMin: 40,
@@ -327,7 +328,7 @@
         if (overlap) {
           t.activated = true;
           this.baseLevelScore += 150;
-          this.sound.clear();
+          this.sound.target();
           this.particles.burst(t.x + t.w * 0.5, t.y - t.h * 0.5, 16, {
             color: CONFIG.COLORS.exitGlow,
             speedMin: 45,

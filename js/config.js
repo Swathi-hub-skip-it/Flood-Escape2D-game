@@ -92,7 +92,7 @@
         platforms: [
           { x: 250, y: -95,  w: 240, h: 20, type: 'solid' }, // Step 1 (elevated platform 1)
           { x: 520, y: -195, w: 240, h: 20, type: 'solid' }, // Step 2 (elevated platform 2)
-          { x: 295, y: -290, w: 310, h: 22, type: 'solid' }  // Upper destination platform (EXIT)
+          { x: 160, y: -290,  w: 300, h: 22, type: 'solid' }  // Upper destination platform (EXIT)
         ],
         // Static obstacles placed along the climbing route
         obstacles: [
@@ -108,7 +108,7 @@
         ],
         // Reusable moving hazards (horizontal & vertical)
         hazards: [
-          { x: 260, y: -165, w: 34, h: 20, type: 'debris', axis: 'x', range: 70, speed: 1.4, phase: 0 }
+          { x: 650, y: -165, w: 34, h: 20, type: 'debris', axis: 'x', range: 40, speed: 1.4, phase: 0 }
         ]
       },
       2: {
@@ -131,13 +131,13 @@
         platforms: [
           { x: 120, y: -96,  w: 120, h: 18, type: 'crumbly' },
           { x: 635, y: -116, w: 140, h: 18, type: 'solid' },
-          { x: 330, y: -206, w: 180, h: 18, type: 'moving', range: 30, speed: 1.2, phase: 0.6 },
+          { x: 350, y: -206, w: 200, h: 18, type: 'moving', range: 30, speed: 1.2, phase: 0.6 },
           { x: 95,  y: -296, w: 130, h: 18, type: 'solid' },
           { x: 580, y: -306, w: 135, h: 18, type: 'crumbly' },
-          { x: 310, y: -396, w: 180, h: 18, type: 'moving', range: 30, speed: 1.5, phase: 1.4 },
+          { x: 240, y: -396, w: 220, h: 18, type: 'moving', range: 20, speed: 1.5, phase: 1.4 },
           { x: 105, y: -476, w: 125, h: 18, type: 'crumbly' },
           { x: 580, y: -486, w: 135, h: 18, type: 'solid' },
-          { x: 360, y: -566, w: 180, h: 20, type: 'final' }
+          { x: 300, y: -566, w: 300, h: 20, type: 'final' }
         ],
         obstacles: [
           { x: 54,  y: -44,  w: 76, h: 44, type: 'barrier' },
@@ -157,8 +157,8 @@
         // Reusable moving hazards (horizontal debris & vertical mechanical saw)
         hazards: [
           { x: 420, y: -160, w: 38, h: 22, type: 'debris',     axis: 'x', range: 95, speed: 1.9, phase: 0 },
-          { x: 390, y: -345, w: 34, h: 34, type: 'mechanical', axis: 'y', range: 32, speed: 2.1, phase: 0.7 },
-          { x: 300, y: -526, w: 38, h: 22, type: 'debris',     axis: 'x', range: 100, speed: 2.6, phase: 1.1 }
+          { x: 260, y: -345, w: 34, h: 34, type: 'mechanical', axis: 'y', range: 32, speed: 2.1, phase: 0.7 },
+          { x: 650, y: -526, w: 38, h: 22, type: 'debris',     axis: 'x', range: 100, speed: 2.6, phase: 1.1 }
         ]
       }
     },

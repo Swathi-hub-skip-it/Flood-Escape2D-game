@@ -1,6 +1,8 @@
 (function (global) {
   'use strict';
 
+  const MAX_PARTICLES = 240;
+
   /**
    * Pure particle simulation (no canvas rendering).
    * Rendering is handled by FloodEscape.Renderer.
@@ -27,7 +29,8 @@
       const angleMin = opts.angleMin ?? 0;
       const angleMax = opts.angleMax ?? Math.PI * 2;
 
-      for (let i = 0; i < count; i++) {
+      const spawnCount = Math.min(count, Math.max(0, MAX_PARTICLES - this.items.length));
+      for (let i = 0; i < spawnCount; i++) {
         const angle = angleMin + Math.random() * (angleMax - angleMin);
         const speed = speedMin + Math.random() * (speedMax - speedMin);
         const maxLife = lifeMin + Math.random() * (lifeMax - lifeMin);
@@ -46,17 +49,18 @@
     }
 
     update(dt) {
-      for (let i = this.items.length - 1; i >= 0; i--) {
+      let writeIndex = 0;
+      for (let i = 0; i < this.items.length; i++) {
         const p = this.items[i];
         p.life -= dt;
-        if (p.life <= 0) {
-          this.items.splice(i, 1);
-          continue;
+        if (p.life > 0) {
+          p.vy += p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          this.items[writeIndex++] = p;
         }
-        p.vy += p.gravity * dt;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
       }
+      this.items.length = writeIndex;
     }
   }
 

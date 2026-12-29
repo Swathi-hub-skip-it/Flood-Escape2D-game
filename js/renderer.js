@@ -158,6 +158,14 @@
       ctx.fillRect(innerL + innerW - 50, level.topY, 14, level.totalHeight);
       ctx.fillRect(level.width * 0.5 - 7, level.topY, 14, level.totalHeight);
 
+      // Service pipes and damp streaks make the shaft read as a flooded utility core.
+      ctx.fillStyle = 'rgba(71, 106, 137, 0.3)';
+      ctx.fillRect(innerL + 17, level.topY, 5, level.totalHeight + 36);
+      ctx.fillRect(level.width - innerL - 22, level.topY, 5, level.totalHeight + 36);
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.12)';
+      ctx.fillRect(innerL + 18, level.topY, 1, level.totalHeight + 36);
+      ctx.fillRect(level.width - innerL - 21, level.topY, 1, level.totalHeight + 36);
+
       // Reusable building floors: horizontal beams & windows
       const floors = level.floors || [];
       for (let i = 0; i < floors.length; i++) {
@@ -294,6 +302,25 @@
         this._roundedRect(ctx, x, p.y, p.w, 5, [5, 5, 0, 0]);
         ctx.fill();
 
+        // Small fasteners and a wet edge give each ledge a readable metal/concrete finish.
+        ctx.fillStyle = 'rgba(226, 241, 255, 0.52)';
+        ctx.beginPath();
+        ctx.arc(x + 10, p.y + p.h * 0.58, 1.5, 0, Math.PI * 2);
+        ctx.arc(x + p.w - 10, p.y + p.h * 0.58, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.34)';
+        ctx.fillRect(x + 8, p.y + p.h - 3, Math.max(0, p.w - 16), 2);
+
+        if (p.type === 'crumbly') {
+          ctx.strokeStyle = 'rgba(254, 205, 211, 0.72)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x + p.w * 0.58, p.y + 5);
+          ctx.lineTo(x + p.w * 0.53, p.y + p.h * 0.55);
+          ctx.lineTo(x + p.w * 0.61, p.y + p.h - 2);
+          ctx.stroke();
+        }
+
         if (p.type === 'final') {
           ctx.fillStyle = '#fbbf24';
           ctx.fillRect(x + 14, p.y + p.h - 4, p.w - 28, 2);
@@ -413,6 +440,8 @@
           ctx.fill();
         } else {
           // Moving debris chunk with crimson warning border
+          ctx.shadowColor = 'rgba(251, 113, 133, 0.48)';
+          ctx.shadowBlur = 10;
           ctx.fillStyle = '#475569';
           ctx.strokeStyle = '#fb7185';
           ctx.lineWidth = 2;
@@ -423,6 +452,9 @@
 
           ctx.fillStyle = '#334155';
           ctx.fillRect(h.x + 5, h.y + 5, h.w * 0.45, h.h * 0.45);
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#fecdd3';
+          ctx.fillRect(h.x + h.w - 10, h.y + 4, 4, 3);
         }
         ctx.restore();
       }
@@ -577,6 +609,15 @@
       this._roundedRect(ctx, -4 - armSwing * 0.6, -24, 6, 12, 3);
       ctx.fill();
 
+      // Compact air cylinder and its reflective straps.
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      this._roundedRect(ctx, -15, -28, 5, 15, 2);
+      ctx.fill();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-14, -25, 3, 2);
+      ctx.fillRect(-14, -19, 3, 2);
+
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
       this._roundedRect(ctx, -9 + stride, -11, 7, 11, 2.5);
@@ -598,6 +639,10 @@
       ctx.fill();
       ctx.fillStyle = '#facc15';
       ctx.fillRect(-10, -21, 20, 3);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(0, -16, 2, 0, Math.PI * 2);
+      ctx.fill();
 
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
@@ -613,6 +658,14 @@
       ctx.beginPath();
       this._roundedRect(ctx, -1, -36, 10.5, 7.5, 3);
       ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.fillRect(1, -35, 2, 2);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.8)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-8, -38);
+      ctx.lineTo(8, -38);
+      ctx.stroke();
 
       ctx.fillStyle = 'rgba(34, 211, 238, 0.14)';
       ctx.beginPath();
@@ -718,6 +771,18 @@
       }
       ctx.strokeStyle = inDanger ? '#fb7185' : CONFIG.COLORS.waterSurface;
       ctx.lineWidth = inDanger ? 5 : 4;
+      ctx.stroke();
+
+      // Short broken highlights suggest ripples without adding a separate particle layer.
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.48)';
+      ctx.beginPath();
+      for (let i = 0; i < 7; i++) {
+        const rx = startX + ((i + 0.35) / 7) * innerW + Math.sin(water.waveTime * 1.7 + i) * 7;
+        const ry = water.surfaceHeightAt(rx, 0.35) + 5;
+        ctx.moveTo(rx - 8, ry);
+        ctx.quadraticCurveTo(rx, ry + Math.sin(water.waveTime * 2 + i) * 2, rx + 8, ry);
+      }
       ctx.stroke();
 
       ctx.restore();
