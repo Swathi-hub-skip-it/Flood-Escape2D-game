@@ -39,6 +39,7 @@
 
     function update(dt) {
       game.update(dt);
+      input.endFrame();
     }
 
     function render() {
