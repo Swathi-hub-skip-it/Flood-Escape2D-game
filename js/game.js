@@ -127,9 +127,18 @@
 
     nextSector() {
       this.sound.unlock();
-      const nextNum = this.levelManager.hasNext() ? this.levelNum + 1 : 1;
-      this.loadLevel(nextNum, nextNum === 1);
+      if (!this.levelManager.hasNext()) return null;
+      this.loadLevel(this.levelNum + 1, false);
       this._setMode('playing');
+      return this.level;
+    }
+
+    continueAfterClear() {
+      if (this.levelManager.hasNext()) {
+        return this.nextSector();
+      }
+      this.startGame();
+      return this.level;
     }
 
     returnToTitle() {
@@ -151,14 +160,19 @@
         return true;
       }
       if (this.mode === 'clear') {
-        this.nextSector();
+        this.continueAfterClear();
         return true;
       }
       return false;
     }
 
     handleRestartAction() {
-      if (this.mode === 'playing' || this.mode === 'paused' || this.mode === 'gameover') {
+      if (
+        this.mode === 'playing' ||
+        this.mode === 'paused' ||
+        this.mode === 'clear' ||
+        this.mode === 'gameover'
+      ) {
         this.startGame();
       }
     }
@@ -386,7 +400,7 @@
         this._saveBestScore();
         this._emitHUD();
         this.sound.clear();
-        this.onLevelClear(this.levelNum, this.score);
+        this.onLevelClear(this.levelNum, this.score, this.runTime, !this.levelManager.hasNext());
         this._setMode('clear');
       }
     }
@@ -406,7 +420,7 @@
         lifeMax: 0.7
       });
       const heightMeters = Math.round(this.maxHeightReached / CONFIG.PIXELS_PER_METER);
-      this.onGameOver(heightMeters, this.score, this.bestScore);
+      this.onGameOver(heightMeters, this.score, this.bestScore, this.runTime);
       this._setMode('gameover');
     }
 

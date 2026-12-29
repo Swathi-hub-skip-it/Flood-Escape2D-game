@@ -33,8 +33,8 @@
       input,
       onStateChange: (mode) => ui.syncMode(mode, input.isTouchDevice()),
       onHUDUpdate: (data) => ui.updateHUD(data),
-      onLevelClear: (levelNum, score) => ui.showClearStats(levelNum, score),
-      onGameOver: (heightMeters, score, bestScore) => ui.showGameOverStats(heightMeters, score, bestScore)
+      onLevelClear: (levelNum, score, runTime, isFinal) => ui.showClearStats(levelNum, score, runTime, isFinal),
+      onGameOver: (heightMeters, score, bestScore, runTime) => ui.showGameOverStats(heightMeters, score, bestScore, runTime)
     });
 
     function update(dt) {
@@ -54,7 +54,8 @@
 
     ui.bindActions({
       onStart: () => game.startGame(),
-      onNextSector: () => game.nextSector(),
+      onRestart: () => game.handleRestartAction(),
+      onContinueAfterClear: () => game.continueAfterClear(),
       onReturnToTitle: () => game.returnToTitle(),
       onTogglePause: () => game.togglePause(),
       onToggleMute: () => {

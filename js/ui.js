@@ -17,6 +17,8 @@
       this.hudScore = document.getElementById('hud-score');
       this.hudBest = document.getElementById('hud-best');
       this.hudTime = document.getElementById('hud-time');
+      this.pauseScore = document.getElementById('pause-score');
+      this.pauseTime = document.getElementById('pause-time');
       this.hudWater = document.getElementById('hud-water');
       this.hudWaterChip = document.getElementById('hud-water-chip');
       this.hudTargetChip = document.getElementById('hud-target-chip');
@@ -24,11 +26,16 @@
       this.hudProgressFill = document.getElementById('hud-progress-fill');
       this.hudProgressText = document.getElementById('hud-progress-text');
 
-      this.clearLevelEl = document.getElementById('clear-level');
+      this.clearEyebrowEl = document.getElementById('clear-eyebrow');
+      this.clearTitleEl = document.getElementById('clear-title');
+      this.clearScoreLabelEl = document.getElementById('clear-score-label');
       this.clearScoreEl = document.getElementById('clear-score');
+      this.clearTimeEl = document.getElementById('clear-time');
       this.finalHeightEl = document.getElementById('final-height');
       this.finalScoreEl = document.getElementById('final-score');
       this.finalBestEl = document.getElementById('final-best');
+      this.finalTimeEl = document.getElementById('final-time');
+      this.clearContinueBtn = document.getElementById('next-level-btn');
       this.muteBtn = document.getElementById('mute-btn');
     }
 
@@ -40,9 +47,11 @@
 
       bind('play-btn', actions.onStart);
       bind('resume-btn', actions.onTogglePause);
-      bind('restart-btn-pause', actions.onStart);
-      bind('next-level-btn', actions.onNextSector);
-      bind('retry-btn', actions.onStart);
+      bind('restart-btn-pause', actions.onRestart);
+      bind('retry-btn', actions.onRestart);
+      bind('next-level-btn', actions.onContinueAfterClear);
+      bind('clear-title-btn', actions.onReturnToTitle);
+      bind('title-btn-pause', actions.onReturnToTitle);
       bind('title-btn', actions.onReturnToTitle);
       bind('pause-btn', actions.onTogglePause);
       bind('mute-btn', actions.onToggleMute);
@@ -79,14 +88,14 @@
       if (this.hudLevel) this.hudLevel.textContent = String(data.levelNum);
       if (this.hudScore) this.hudScore.textContent = String(data.score);
       if (this.hudBest) this.hudBest.textContent = String(data.bestScore);
+      if (this.pauseScore) this.pauseScore.textContent = String(data.score);
       if (this.hudTime) {
         const totalSeconds = Math.max(0, Math.floor(data.runTime || 0));
-        const minutes = Math.floor(totalSeconds / 60);
-        const seconds = totalSeconds % 60;
-        const timeText = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+        const timeText = this._formatTime(totalSeconds);
         if (this.hudTime.textContent !== timeText) this.hudTime.textContent = timeText;
         this.hudTime.setAttribute('datetime', 'PT' + totalSeconds + 'S');
       }
+      if (this.pauseTime) this.pauseTime.textContent = this._formatTime(data.runTime);
       if (this.hudWater) {
         const level = Math.round(data.waterLevelMeters || 0);
         const waterText = (level > 0 ? '+' : '') + level + 'm';
@@ -117,15 +126,35 @@
       }
     }
 
-    showClearStats(levelNum, score) {
-      if (this.clearLevelEl) this.clearLevelEl.textContent = String(levelNum);
-      if (this.clearScoreEl) this.clearScoreEl.textContent = String(score);
+    _formatTime(seconds) {
+      const totalSeconds = Math.max(0, Math.floor(seconds || 0));
+      const minutes = Math.floor(totalSeconds / 60);
+      const remainder = totalSeconds % 60;
+      return String(minutes).padStart(2, '0') + ':' + String(remainder).padStart(2, '0');
     }
 
-    showGameOverStats(heightMeters, score, bestScore) {
+    showClearStats(levelNum, score, runTime, isFinal) {
+      if (this.clearEyebrowEl) {
+        this.clearEyebrowEl.textContent = isFinal ? 'ALL LEVELS CLEARED' : 'LEVEL COMPLETE';
+      }
+      if (this.clearTitleEl) {
+        this.clearTitleEl.textContent = isFinal ? 'YOU ESCAPED!' : 'SECTOR ' + levelNum + ' CLEAR';
+      }
+      if (this.clearScoreLabelEl) {
+        this.clearScoreLabelEl.textContent = isFinal ? 'FINAL SCORE' : 'SCORE';
+      }
+      if (this.clearScoreEl) this.clearScoreEl.textContent = String(score);
+      if (this.clearTimeEl) this.clearTimeEl.textContent = this._formatTime(runTime);
+      if (this.clearContinueBtn) {
+        this.clearContinueBtn.textContent = isFinal ? 'PLAY AGAIN' : 'NEXT SECTOR';
+      }
+    }
+
+    showGameOverStats(heightMeters, score, bestScore, runTime) {
       if (this.finalHeightEl) this.finalHeightEl.textContent = heightMeters + 'm';
       if (this.finalScoreEl) this.finalScoreEl.textContent = String(score);
       if (this.finalBestEl) this.finalBestEl.textContent = String(bestScore);
+      if (this.finalTimeEl) this.finalTimeEl.textContent = this._formatTime(runTime);
     }
   }
 

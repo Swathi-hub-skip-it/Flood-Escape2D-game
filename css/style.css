@@ -234,6 +234,15 @@ kbd {
   color: var(--accent-cyan);
 }
 
+.clear-stat {
+  margin-bottom: 8px;
+}
+
+.pause-summary {
+  font-size: 0.88rem;
+  letter-spacing: 0.04em;
+}
+
 /* HUD */
 .hud {
   position: absolute;

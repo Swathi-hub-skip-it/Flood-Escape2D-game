@@ -11,7 +11,7 @@
     <canvas id="game-canvas" aria-label="Flood Escape 2D game canvas"></canvas>
 
     <!-- Title Screen Overlay -->
-    <section id="title-screen" class="overlay active" aria-label="Game Title">
+    <section id="title-screen" class="overlay active" aria-label="Main Menu">
       <div class="overlay-card">
         <p class="eyebrow">2D SURVIVAL PLATFORMER</p>
         <h1 class="game-title">FLOOD <span>ESCAPE</span></h1>
@@ -55,20 +55,30 @@
     <section id="pause-screen" class="overlay" aria-label="Paused">
       <div class="overlay-card compact">
         <h2 class="panel-title">PAUSED</h2>
+        <p class="stat-line pause-summary">
+          SCORE <strong id="pause-score">0</strong>
+          <span aria-hidden="true">&middot;</span>
+          TIME <strong id="pause-time">00:00</strong>
+        </p>
         <div class="btn-row">
           <button id="resume-btn" class="btn primary" type="button">RESUME</button>
-          <button id="restart-btn-pause" class="btn" type="button">RESTART</button>
+          <button id="restart-btn-pause" class="btn" type="button">RESTART RUN</button>
+          <button id="title-btn-pause" class="btn" type="button">MAIN MENU</button>
         </div>
       </div>
     </section>
 
-    <!-- Level Clear Overlay -->
-    <section id="level-clear-screen" class="overlay" aria-label="Sector Cleared">
+    <!-- Level Complete / Final Win Overlay -->
+    <section id="level-clear-screen" class="overlay" aria-label="Level Complete">
       <div class="overlay-card compact">
-        <p class="eyebrow accent">ESCAPED</p>
-        <h2 class="panel-title">SECTOR <span id="clear-level">1</span> CLEAR</h2>
-        <p class="stat-line">Score: <strong id="clear-score">0</strong></p>
-        <button id="next-level-btn" class="btn primary" type="button">NEXT SECTOR</button>
+        <p id="clear-eyebrow" class="eyebrow accent">LEVEL COMPLETE</p>
+        <h2 id="clear-title" class="panel-title">SECTOR 1 CLEAR</h2>
+        <p class="stat-line clear-stat"><span id="clear-score-label">SCORE</span> <strong id="clear-score">0</strong></p>
+        <p class="stat-line clear-stat">SURVIVAL TIME <strong id="clear-time">00:00</strong></p>
+        <div class="btn-row">
+          <button id="next-level-btn" class="btn primary" type="button">NEXT SECTOR</button>
+          <button id="clear-title-btn" class="btn" type="button">MAIN MENU</button>
+        </div>
       </div>
     </section>
 
@@ -91,9 +101,10 @@
             <strong id="final-best">0</strong>
           </div>
         </div>
+        <p class="stat-line">SURVIVAL TIME <strong id="final-time">00:00</strong></p>
         <div class="btn-row">
-          <button id="retry-btn" class="btn primary" type="button">TRY AGAIN</button>
-          <button id="title-btn" class="btn" type="button">TITLE</button>
+          <button id="retry-btn" class="btn primary" type="button">RESTART RUN</button>
+          <button id="title-btn" class="btn" type="button">MAIN MENU</button>
         </div>
       </div>
     </section>
