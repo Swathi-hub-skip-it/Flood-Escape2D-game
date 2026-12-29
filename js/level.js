@@ -100,6 +100,21 @@
     };
   }
 
+  /**
+   * Reusable factory for an escape target/switch that helps unlock the exit.
+   */
+  function createTarget(def, index) {
+    return {
+      id: def.id || ('target-' + (index + 1)),
+      label: def.label || String(index + 1),
+      x: def.x,
+      y: def.y,
+      w: def.w || 34,
+      h: def.h || 42,
+      activated: false
+    };
+  }
+
   function generateLevel(levelNum) {
     const B = CONFIG.BUILDING;
     const levelsMap = CONFIG.LEVELS || {};
@@ -158,6 +173,11 @@
     const cpDefs = (data && data.checkpoints) || ((B.CHECKPOINTS && (B.CHECKPOINTS[clampedNum] || B.CHECKPOINTS[1])) || []);
     const checkpoints = cpDefs.map((def, idx) => createCheckpoint(def, idx));
 
+    // Escape targets / switches (e.g., dual simultaneous targets in Level 2)
+    const targetDefs = (data && data.targets) || [];
+    const targets = targetDefs.map((def, idx) => createTarget(def, idx));
+    const requireAllTargets = Boolean(data && data.requireAllTargets && targets.length > 0);
+
     // Reusable static obstacles (debris, barriers, damaged structural objects)
     const obstacleDefs = (data && data.obstacles) || B.OBSTACLES || [];
     const obstacles = obstacleDefs.map(def => createObstacle(def));
@@ -187,6 +207,8 @@
       totalHeight,
       spawn,
       flood,
+      requireAllTargets,
+      targets,
       checkpoints,
       platforms,
       obstacles,
@@ -245,6 +267,7 @@
   global.FloodEscape.createPlatform = createPlatform;
   global.FloodEscape.createObstacle = createObstacle;
   global.FloodEscape.createCheckpoint = createCheckpoint;
+  global.FloodEscape.createTarget = createTarget;
   global.FloodEscape.createBuildingFloors = createBuildingFloors;
   global.FloodEscape.LevelManager = LevelManager;
   global.FloodEscape.generateLevel = generateLevel;

@@ -172,6 +172,7 @@
       this._updatePlatforms(dt);
       this.player.update(dt, this.input.state, this.level, this.sound, this.particles);
       this._updateCheckpoints();
+      this._updateTargets();
       this._updateOrbs();
       this.water.update(dt, this.player.y, true);
       this.particles.update(dt);
@@ -233,6 +234,41 @@
       }
     }
 
+    isExitUnlocked() {
+      if (!this.level.requireAllTargets) return true;
+      const targets = this.level.targets || [];
+      if (targets.length === 0) return true;
+      for (let i = 0; i < targets.length; i++) {
+        if (!targets[i].activated) return false;
+      }
+      return true;
+    }
+
+    _updateTargets() {
+      const targets = this.level.targets || [];
+      for (let i = 0; i < targets.length; i++) {
+        const t = targets[i];
+        if (t.activated) continue;
+        const overlap =
+          this.player.x + this.player.w > t.x &&
+          this.player.x < t.x + t.w &&
+          this.player.y + this.player.h > t.y - t.h &&
+          this.player.y < t.y;
+        if (overlap) {
+          t.activated = true;
+          this.baseLevelScore += 150;
+          this.sound.clear();
+          this.particles.burst(t.x + t.w * 0.5, t.y - t.h * 0.5, 16, {
+            color: CONFIG.COLORS.exitGlow,
+            speedMin: 45,
+            speedMax: 165,
+            gravity: 140,
+            lifeMax: 0.5
+          });
+        }
+      }
+    }
+
     _updateCheckpoints() {
       const cps = this.level.checkpoints || [];
       for (let i = 0; i < cps.length; i++) {
@@ -280,6 +316,7 @@
     }
 
     _checkExit() {
+      if (!this.isExitUnlocked()) return;
       const ex = this.level.exit;
       const overlap =
         this.player.x + this.player.w > ex.x + 8 &&
@@ -323,6 +360,7 @@
         player: this.player,
         water: this.water,
         inDanger: this.mode === 'playing' && this.water.isPlayerInDanger(this.player),
+        exitUnlocked: this.isExitUnlocked(),
         currentHeight: this.currentHeight,
         maxHeightReached: this.maxHeightReached,
         currentFloor: this.currentFloor,

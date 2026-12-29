@@ -112,6 +112,12 @@
         name: 'SECTOR 2: UPPER CORE',
         spawn: { x: 436, y: -40 },
         flood: { startOffset: 34, speed: 42, dangerDistance: 95, submergeRatio: 0.62, failOnTouch: false },
+        requireAllTargets: true,
+        // Two configurable escape switches/targets that must both be activated to unlock EXIT
+        targets: [
+          { id: 'sw-a', label: 'A', x: 130, y: -296, w: 34, h: 42 },
+          { id: 'sw-b', label: 'B', x: 710, y: -306, w: 34, h: 42 }
+        ],
         checkpoints: [
           { id: 'cp-1', x: 635, y: -116, w: 28, h: 40 },
           { id: 'cp-2', x: 660, y: -486, w: 28, h: 40 }

@@ -78,10 +78,11 @@
       this.drawBuildingInterior(ctx, level);
       this.drawMaxHeightMarker(ctx, level, snapshot.maxHeightReached);
       this.drawWallsAndRoof(ctx, level);
-      this.drawExit(ctx, level.exit, time);
+      this.drawExit(ctx, level.exit, time, snapshot.exitUnlocked !== false);
       this.drawPlatforms(ctx, level.platforms, time);
       this.drawObstacles(ctx, level.obstacles || []);
       this.drawCheckpoints(ctx, level.checkpoints || [], time);
+      this.drawTargets(ctx, level.targets || [], time);
       this.drawOrbs(ctx, level.orbs, time);
       if (player.alive || mode === 'title') {
         this.drawPlayer(ctx, player);
@@ -386,6 +387,41 @@
       }
     }
 
+    drawTargets(ctx, targets, time) {
+      for (let i = 0; i < targets.length; i++) {
+        const t = targets[i];
+        const active = t.activated;
+        const topY = t.y - t.h;
+        const color = active ? CONFIG.COLORS.exitGlow : '#f97316';
+        const pulse = active ? 0.85 : (0.65 + 0.35 * Math.sin(time * 5 + i));
+
+        ctx.save();
+        // Switch housing
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        this._roundedRect(ctx, t.x, topY, t.w, t.h, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Indicator light bar
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = color;
+        ctx.fillRect(t.x + 6, topY + 6, t.w - 12, 8);
+        ctx.globalAlpha = 1;
+
+        // Label (A / B) and ON / OFF state
+        ctx.fillStyle = color;
+        ctx.font = '800 11px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(t.label, t.x + t.w * 0.5, topY + 26);
+        ctx.font = '700 9px "Segoe UI", sans-serif';
+        ctx.fillText(active ? 'ON' : 'OFF', t.x + t.w * 0.5, topY + 37);
+        ctx.restore();
+      }
+    }
+
     drawOrbs(ctx, orbs, time) {
       for (let i = 0; i < orbs.length; i++) {
         const o = orbs[i];
@@ -409,8 +445,10 @@
       }
     }
 
-    drawExit(ctx, exit, time) {
+    drawExit(ctx, exit, time, unlocked) {
+      const isUnlocked = unlocked !== false;
       const pulse = 0.65 + 0.35 * Math.sin(time * 4.5);
+      const color = isUnlocked ? CONFIG.COLORS.exitGlow : '#f59e0b';
 
       ctx.save();
       const glow = ctx.createRadialGradient(
@@ -421,23 +459,23 @@
         exit.y + exit.h * 0.5,
         exit.w * 1.05
       );
-      glow.addColorStop(0, `rgba(45, 212, 191, ${0.4 * pulse})`);
-      glow.addColorStop(1, 'rgba(45, 212, 191, 0)');
+      glow.addColorStop(0, isUnlocked ? `rgba(45, 212, 191, ${0.4 * pulse})` : `rgba(245, 158, 11, ${0.22 * pulse})`);
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = glow;
       ctx.fillRect(exit.x - 50, exit.y - 50, exit.w + 100, exit.h + 80);
 
-      ctx.fillStyle = '#0f2933';
-      ctx.strokeStyle = CONFIG.COLORS.exitGlow;
+      ctx.fillStyle = isUnlocked ? '#0f2933' : '#1f1a10';
+      ctx.strokeStyle = color;
       ctx.lineWidth = 3;
       ctx.beginPath();
       this._roundedRect(ctx, exit.x, exit.y, exit.w, exit.h, [12, 12, 0, 0]);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = CONFIG.COLORS.exitGlow;
-      ctx.font = '800 14px "Segoe UI", sans-serif';
+      ctx.fillStyle = color;
+      ctx.font = '800 13px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('EXIT', exit.x + exit.w * 0.5, exit.y + exit.h * 0.58);
+      ctx.fillText(isUnlocked ? 'EXIT' : 'LOCKED', exit.x + exit.w * 0.5, exit.y + exit.h * 0.58);
       ctx.restore();
     }
 
