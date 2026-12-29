@@ -5,6 +5,11 @@
   const CONFIG = FE.CONFIG;
 
   function bootstrap() {
+    // Guard against duplicate initialization so only one game loop can ever run.
+    if (FE.loop && FE.loop.running) {
+      return;
+    }
+
     const canvas = document.getElementById('game-canvas');
     if (!canvas) {
       throw new Error('Missing #game-canvas element.');
@@ -32,6 +37,20 @@
       onGameOver: (heightMeters, score, bestScore) => ui.showGameOverStats(heightMeters, score, bestScore)
     });
 
+    function update(dt) {
+      game.update(dt);
+    }
+
+    function render() {
+      renderer.render(game.getRenderSnapshot());
+    }
+
+    const loop = new FE.GameLoop({
+      update,
+      render,
+      maxDelta: CONFIG.MAX_FRAME_DT
+    });
+
     ui.bindActions({
       onStart: () => game.startGame(),
       onNextSector: () => game.nextSector(),
@@ -48,19 +67,17 @@
     input.attach();
     renderer.resize();
 
+    // Maintain responsive canvas scaling on window and container resizes.
     window.addEventListener('resize', () => renderer.resize());
-
-    let lastFrame = performance.now();
-    function frame(now) {
-      const dt = Math.min(CONFIG.MAX_FRAME_DT, Math.max(0, (now - lastFrame) / 1000));
-      lastFrame = now;
-
-      game.update(dt);
-      renderer.render(game.getRenderSnapshot());
-      requestAnimationFrame(frame);
+    if (typeof ResizeObserver === 'function' && canvas.parentElement) {
+      const ro = new ResizeObserver(() => renderer.resize());
+      ro.observe(canvas.parentElement);
     }
 
-    requestAnimationFrame(frame);
+    FE.game = game;
+    FE.renderer = renderer;
+    FE.loop = loop;
+    loop.start();
   }
 
   if (document.readyState === 'loading') {

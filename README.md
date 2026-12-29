@@ -21,8 +21,9 @@ flood escape/
     ├── player.js       # Game logic: movement, coyote time, jump buffer, wall-jump
     ├── water.js        # Game logic: rising floodwater simulation & wave math
     ├── game.js         # Game logic: state machine, scoring, collisions, camera
+    ├── loop.js         # Engine: single-instance requestAnimationFrame loop with delta-time
     ├── renderer.js     # Rendering: pure HTML5 Canvas 2D renderer (HiDPI-aware)
-    └── main.js         # Bootstrap: connects all modules and runs the animation loop
+    └── main.js         # Bootstrap: connects all modules and starts the game loop
 ```
 
 ## How to Play
