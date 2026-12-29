@@ -94,38 +94,23 @@
 
       this.vx = Math.max(-CONFIG.MOVE_SPEED, Math.min(CONFIG.MOVE_SPEED, this.vx));
 
-      // Jump execution (ground / coyote / wall jump)
-      if (this.jumpBufferTimer > 0) {
-        if (this.coyoteTimer > 0) {
-          this.vy = CONFIG.JUMP_VELOCITY;
-          this.onGround = false;
-          this.coyoteTimer = 0;
-          this.jumpBufferTimer = 0;
-          this.squash = 0.78;
-          sound.jump();
-          particles.burst(this.x + this.w * 0.5, this.y + this.h, 7, {
-            color: '#93c5fd',
-            speedMin: 30,
-            speedMax: 110,
-            angleMin: Math.PI * 1.1,
-            angleMax: Math.PI * 1.9,
-            gravity: 200,
-            lifeMax: 0.35
-          });
-        } else if (this.wallDir !== 0) {
-          this.vy = CONFIG.WALL_JUMP_Y;
-          this.vx = -this.wallDir * CONFIG.WALL_JUMP_X;
-          this.facing = -this.wallDir;
-          this.jumpBufferTimer = 0;
-          this.squash = 0.8;
-          sound.wallJump();
-          particles.burst(
-            this.wallDir === -1 ? this.x : this.x + this.w,
-            this.y + this.h * 0.5,
-            6,
-            { color: '#7dd3fc', speedMin: 35, speedMax: 120, gravity: 220, lifeMax: 0.32 }
-          );
-        }
+      // Jump execution: strictly when grounded (with jump buffer for responsiveness)
+      if (this.jumpBufferTimer > 0 && this.onGround) {
+        this.vy = CONFIG.JUMP_VELOCITY;
+        this.onGround = false;
+        this.coyoteTimer = 0;
+        this.jumpBufferTimer = 0;
+        this.squash = 0.78;
+        sound.jump();
+        particles.burst(this.x + this.w * 0.5, this.y + this.h, 7, {
+          color: '#93c5fd',
+          speedMin: 30,
+          speedMax: 110,
+          angleMin: Math.PI * 1.1,
+          angleMax: Math.PI * 1.9,
+          gravity: 200,
+          lifeMax: 0.35
+        });
       }
 
       // Variable jump height cut when releasing jump early
