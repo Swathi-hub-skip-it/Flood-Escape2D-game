@@ -76,6 +76,85 @@
       ]
     },
 
+    // Exactly two structured level definitions (platforms, obstacles, checkpoints, flood settings)
+    LEVEL_COUNT: 2,
+    LEVELS: {
+      1: {
+        id: 1,
+        name: 'SECTOR 1: LOWER SHAFT',
+        spawn: { x: 436, y: -40 },
+        flood: { startOffset: 34, speed: 26, dangerDistance: 85, submergeRatio: 0.62, failOnTouch: false },
+        checkpoints: [
+          { id: 'cp-1', x: 410, y: -196, w: 28, h: 40 },
+          { id: 'cp-2', x: 180, y: -476, w: 28, h: 40 }
+        ],
+        platforms: [
+          { x: 110, y: -96,  w: 190, h: 18, type: 'solid' },
+          { x: 560, y: -116, w: 185, h: 18, type: 'solid' },
+          { x: 320, y: -196, w: 210, h: 18, type: 'solid' },
+          { x: 96,  y: -286, w: 175, h: 18, type: 'solid' },
+          { x: 575, y: -296, w: 175, h: 18, type: 'crumbly' },
+          { x: 300, y: -386, w: 195, h: 18, type: 'moving', range: 95, speed: 1.45, phase: 0 },
+          { x: 110, y: -476, w: 170, h: 18, type: 'solid' },
+          { x: 590, y: -486, w: 170, h: 18, type: 'solid' },
+          { x: 315, y: -566, w: 270, h: 20, type: 'solid' }
+        ],
+        obstacles: [
+          { x: 52,  y: -38,  w: 64, h: 38, type: 'debris' },
+          { x: 770, y: -44,  w: 78, h: 44, type: 'barrier' },
+          { x: 356, y: -34,  w: 56, h: 34, type: 'beam' },
+          { x: 112, y: -316, w: 46, h: 30, type: 'barrier' },
+          { x: 702, y: -514, w: 44, h: 28, type: 'debris' }
+        ],
+        orbs: [
+          { x: 205, y: -132 },
+          { x: 652, y: -152 },
+          { x: 425, y: -232 },
+          { x: 183, y: -322 },
+          { x: 662, y: -332 },
+          { x: 195, y: -512 },
+          { x: 675, y: -522 }
+        ]
+      },
+      2: {
+        id: 2,
+        name: 'SECTOR 2: UPPER CORE',
+        spawn: { x: 436, y: -40 },
+        flood: { startOffset: 34, speed: 42, dangerDistance: 95, submergeRatio: 0.62, failOnTouch: false },
+        checkpoints: [
+          { id: 'cp-1', x: 635, y: -116, w: 28, h: 40 },
+          { id: 'cp-2', x: 660, y: -486, w: 28, h: 40 }
+        ],
+        platforms: [
+          { x: 120, y: -96,  w: 165, h: 18, type: 'crumbly' },
+          { x: 560, y: -116, w: 175, h: 18, type: 'solid' },
+          { x: 315, y: -206, w: 190, h: 18, type: 'moving', range: 110, speed: 1.75, phase: 0.6 },
+          { x: 100, y: -296, w: 160, h: 18, type: 'solid' },
+          { x: 585, y: -306, w: 160, h: 18, type: 'crumbly' },
+          { x: 300, y: -396, w: 185, h: 18, type: 'moving', range: 115, speed: 1.9, phase: 1.4 },
+          { x: 115, y: -476, w: 155, h: 18, type: 'crumbly' },
+          { x: 590, y: -486, w: 165, h: 18, type: 'solid' },
+          { x: 315, y: -566, w: 270, h: 20, type: 'solid' }
+        ],
+        obstacles: [
+          { x: 54,  y: -44,  w: 76, h: 44, type: 'barrier' },
+          { x: 762, y: -38,  w: 66, h: 38, type: 'debris' },
+          { x: 342, y: -34,  w: 60, h: 34, type: 'beam' },
+          { x: 112, y: -326, w: 46, h: 30, type: 'beam' },
+          { x: 702, y: -514, w: 46, h: 28, type: 'barrier' }
+        ],
+        orbs: [
+          { x: 202, y: -132 },
+          { x: 648, y: -152 },
+          { x: 410, y: -242 },
+          { x: 180, y: -332 },
+          { x: 665, y: -342 },
+          { x: 192, y: -512 },
+          { x: 672, y: -522 }
+        ]
+      }
+    },
+
     // Player dimensions & physics
     PLAYER_WIDTH: 28,
     PLAYER_HEIGHT: 40,

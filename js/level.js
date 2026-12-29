@@ -102,6 +102,11 @@
 
   function generateLevel(levelNum) {
     const B = CONFIG.BUILDING;
+    const levelsMap = CONFIG.LEVELS || {};
+    const maxLevels = CONFIG.LEVEL_COUNT || Object.keys(levelsMap).length || 2;
+    const clampedNum = Math.max(1, Math.min(maxLevels, Math.floor(levelNum || 1)));
+    const data = levelsMap[clampedNum] || null;
+
     const W = CONFIG.WORLD_WIDTH;
     const wall = CONFIG.WALL_THICKNESS;
     const innerLeft = wall;
@@ -114,18 +119,18 @@
     const platforms = [
       createPlatform(
         { x: innerLeft, y: floorY, w: innerWidth, h: 36, type: 'solid' },
-        levelNum
+        clampedNum
       )
     ];
 
-    // Configurable vertically arranged climbing platforms
-    const defs = B.PLATFORMS || [];
+    // Configurable vertically arranged climbing platforms from level data
+    const defs = (data && data.platforms) || B.PLATFORMS || [];
     for (let i = 0; i < defs.length; i++) {
-      platforms.push(createPlatform(defs[i], levelNum));
+      platforms.push(createPlatform(defs[i], clampedNum));
     }
 
     // Collectible orbs
-    const orbDefs = B.ORBS || [];
+    const orbDefs = (data && data.orbs) || B.ORBS || [];
     const orbs = orbDefs.map((o, idx) => ({
       x: o.x,
       y: o.y,
@@ -146,29 +151,42 @@
     };
 
     // Configurable player spawn & per-level checkpoints
-    const spawn = B.SPAWN
-      ? { x: B.SPAWN.x, y: B.SPAWN.y }
+    const spawnDef = (data && data.spawn) || B.SPAWN;
+    const spawn = spawnDef
+      ? { x: spawnDef.x, y: spawnDef.y }
       : { x: W * 0.5 - CONFIG.PLAYER_WIDTH * 0.5, y: floorY - CONFIG.PLAYER_HEIGHT };
-    const cpMap = B.CHECKPOINTS || {};
-    const cpDefs = cpMap[levelNum] || cpMap[1] || [];
+    const cpDefs = (data && data.checkpoints) || ((B.CHECKPOINTS && (B.CHECKPOINTS[clampedNum] || B.CHECKPOINTS[1])) || []);
     const checkpoints = cpDefs.map((def, idx) => createCheckpoint(def, idx));
 
     // Reusable static obstacles (debris, barriers, damaged structural objects)
-    const obstacleDefs = B.OBSTACLES || [];
+    const obstacleDefs = (data && data.obstacles) || B.OBSTACLES || [];
     const obstacles = obstacleDefs.map(def => createObstacle(def));
+
+    // Flood settings stored per level
+    const flood = (data && data.flood)
+      ? Object.assign({}, data.flood)
+      : {
+          startOffset: CONFIG.WATER_START_OFFSET,
+          speed: (CONFIG.LEVEL_WATER_SPEEDS && CONFIG.LEVEL_WATER_SPEEDS[clampedNum]) || CONFIG.BASE_WATER_SPEED,
+          dangerDistance: CONFIG.WATER_DANGER_DISTANCE,
+          submergeRatio: CONFIG.WATER_SUBMERGE_RATIO,
+          failOnTouch: CONFIG.WATER_FAIL_ON_TOUCH
+        };
 
     // Reusable building stories with windows & structural girders
     const floors = createBuildingFloors(B, innerLeft, innerWidth, floorY, topY);
     const girders = floors.map(f => f.beamY);
 
     return {
-      levelNum,
+      levelNum: clampedNum,
+      name: (data && data.name) || ('SECTOR ' + clampedNum),
       width: W,
       wallThickness: wall,
       floorY,
       topY,
       totalHeight,
       spawn,
+      flood,
       checkpoints,
       platforms,
       obstacles,
@@ -179,10 +197,55 @@
     };
   }
 
+  /**
+   * Reusable level management system configured for exactly two levels.
+   */
+  class LevelManager {
+    constructor() {
+      this.maxLevels = CONFIG.LEVEL_COUNT || 2;
+      this.currentLevelNum = 1;
+      this.currentLevel = null;
+    }
+
+    getLevelCount() {
+      return this.maxLevels;
+    }
+
+    hasLevel(levelNum) {
+      return typeof levelNum === 'number' && levelNum >= 1 && levelNum <= this.maxLevels;
+    }
+
+    getLevelData(levelNum) {
+      const levelsMap = CONFIG.LEVELS || {};
+      return levelsMap[levelNum] || null;
+    }
+
+    load(levelNum) {
+      const target = this.hasLevel(levelNum) ? Math.floor(levelNum) : 1;
+      this.currentLevelNum = target;
+      this.currentLevel = generateLevel(target);
+      return this.currentLevel;
+    }
+
+    restart() {
+      return this.load(this.currentLevelNum);
+    }
+
+    hasNext() {
+      return this.currentLevelNum < this.maxLevels;
+    }
+
+    next() {
+      if (!this.hasNext()) return null;
+      return this.load(this.currentLevelNum + 1);
+    }
+  }
+
   global.FloodEscape = global.FloodEscape || {};
   global.FloodEscape.createPlatform = createPlatform;
   global.FloodEscape.createObstacle = createObstacle;
   global.FloodEscape.createCheckpoint = createCheckpoint;
   global.FloodEscape.createBuildingFloors = createBuildingFloors;
+  global.FloodEscape.LevelManager = LevelManager;
   global.FloodEscape.generateLevel = generateLevel;
 })(window);

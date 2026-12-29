@@ -28,11 +28,12 @@
       this.highestFloorReached = 1;
       this.bestScore = this._loadBestScore();
 
-      this.level = FE.generateLevel(1);
+      this.levelManager = new FE.LevelManager();
+      this.level = this.levelManager.load(1);
       this.activeCheckpoint = null;
       this.player = new FE.Player(this.level.spawn.x, this.level.spawn.y);
       this.water = new FE.FloodWater();
-      this.water.reset(1, this.level.floorY);
+      this.water.reset(1, this.level.floorY, this.level.flood);
 
       this.cameraY = this.level.topY * 0.5;
       this.elapsed = 0;
@@ -75,8 +76,7 @@
       });
     }
 
-    loadSector(num, resetScore) {
-      this.levelNum = num;
+    loadLevel(num, resetScore) {
       if (resetScore) this.score = 0;
       this.baseLevelScore = this.score;
       this.currentHeight = 0;
@@ -85,13 +85,22 @@
       this.highestFloorReached = 1;
       this.activeCheckpoint = null;
       // Rebuild fresh level entities (platforms, obstacles, orbs, checkpoints) to prevent duplicates
-      this.level = FE.generateLevel(this.levelNum);
+      this.level = this.levelManager.load(num);
+      this.levelNum = this.level.levelNum;
       this.player.reset(this.level.spawn.x, this.level.spawn.y);
-      this.water.reset(this.levelNum, this.level.floorY);
+      this.water.reset(this.levelNum, this.level.floorY, this.level.flood);
       this.particles.clear();
       this.input.reset();
       this.cameraY = this.level.topY * 0.5;
       this._emitHUD();
+    }
+
+    loadSector(num, resetScore) {
+      this.loadLevel(num, resetScore);
+    }
+
+    restartLevel() {
+      this.loadLevel(this.levelNum, false);
     }
 
     /** Respawns the player at the active checkpoint (or level spawn) with clean velocity & grounded state. */
@@ -109,7 +118,8 @@
 
     nextSector() {
       this.sound.unlock();
-      this.loadSector(this.levelNum + 1, false);
+      const nextNum = this.levelManager.hasNext() ? this.levelNum + 1 : 1;
+      this.loadLevel(nextNum, nextNum === 1);
       this._setMode('playing');
     }
 
