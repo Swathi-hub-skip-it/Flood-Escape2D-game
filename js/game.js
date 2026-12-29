@@ -161,6 +161,7 @@
         this.water.update(dt, this.player.y, false);
         this.cameraY = this.level.topY * 0.5;
         this._updatePlatforms(dt);
+        this._updateHazards();
         return;
       }
 
@@ -170,6 +171,7 @@
       }
 
       this._updatePlatforms(dt);
+      this._updateHazards();
       this.player.update(dt, this.input.state, this.level, this.sound, this.particles);
       this._updateCheckpoints();
       this._updateTargets();
@@ -199,12 +201,56 @@
       // Keep the entire building framed within the single screen
       this.cameraY = this.level.topY * 0.5;
 
-      if (this.water.hasFailed(this.player)) {
+      if (this.water.hasFailed(this.player) || this._checkHazards()) {
         this._triggerGameOver();
         return;
       }
 
       this._checkExit();
+    }
+
+    _updateHazards() {
+      const hazards = this.level.hazards || [];
+      for (let i = 0; i < hazards.length; i++) {
+        const h = hazards[i];
+        const offset = Math.sin(this.elapsed * h.speed + h.phase) * h.range;
+        if (h.axis === 'y') {
+          h.x = h.baseX;
+          h.y = h.baseY + offset;
+        } else {
+          h.x = h.baseX + offset;
+          h.y = h.baseY;
+        }
+      }
+    }
+
+    _checkHazards() {
+      const hazards = this.level.hazards || [];
+      const px = this.player.x;
+      const py = this.player.y;
+      const pw = this.player.w;
+      const ph = this.player.h;
+      const pad = 2; // Slight forgiveness inset for fair collision feel
+
+      for (let i = 0; i < hazards.length; i++) {
+        const h = hazards[i];
+        if (
+          px + pw - pad > h.x + pad &&
+          px + pad < h.x + h.w - pad &&
+          py + ph - pad > h.y + pad &&
+          py + pad < h.y + h.h - pad
+        ) {
+          this.particles.burst(px + pw * 0.5, py + ph * 0.5, 16, {
+            color: '#fb7185',
+            speedMin: 60,
+            speedMax: 220,
+            gravity: 400,
+            lifeMax: 0.55
+          });
+          return true;
+        }
+      }
+      return false;
     }
 
     _updatePlatforms(dt) {

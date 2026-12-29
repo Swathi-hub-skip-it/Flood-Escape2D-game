@@ -115,6 +115,26 @@
     };
   }
 
+  /**
+   * Reusable factory for moving hazards (moving debris or mechanical obstacles).
+   * Supports both horizontal ('x') and vertical ('y') oscillation.
+   */
+  function createHazard(def) {
+    return {
+      x: def.x,
+      y: def.y,
+      baseX: def.x,
+      baseY: def.y,
+      w: def.w || 34,
+      h: def.h || 24,
+      type: def.type || 'debris',
+      axis: def.axis === 'y' ? 'y' : 'x',
+      range: typeof def.range === 'number' ? def.range : 60,
+      speed: typeof def.speed === 'number' ? def.speed : 1.5,
+      phase: typeof def.phase === 'number' ? def.phase : 0
+    };
+  }
+
   function generateLevel(levelNum) {
     const B = CONFIG.BUILDING;
     const levelsMap = CONFIG.LEVELS || {};
@@ -182,6 +202,10 @@
     const obstacleDefs = (data && data.obstacles) || B.OBSTACLES || [];
     const obstacles = obstacleDefs.map(def => createObstacle(def));
 
+    // Reusable moving hazards (horizontal/vertical debris & mechanical obstacles)
+    const hazardDefs = (data && data.hazards) || [];
+    const hazards = hazardDefs.map(def => createHazard(def));
+
     // Flood settings stored per level
     const flood = (data && data.flood)
       ? Object.assign({}, data.flood)
@@ -212,6 +236,7 @@
       checkpoints,
       platforms,
       obstacles,
+      hazards,
       orbs,
       exit,
       floors,
@@ -266,6 +291,7 @@
   global.FloodEscape = global.FloodEscape || {};
   global.FloodEscape.createPlatform = createPlatform;
   global.FloodEscape.createObstacle = createObstacle;
+  global.FloodEscape.createHazard = createHazard;
   global.FloodEscape.createCheckpoint = createCheckpoint;
   global.FloodEscape.createTarget = createTarget;
   global.FloodEscape.createBuildingFloors = createBuildingFloors;

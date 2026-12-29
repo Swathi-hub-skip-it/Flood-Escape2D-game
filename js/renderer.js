@@ -81,6 +81,7 @@
       this.drawExit(ctx, level.exit, time, snapshot.exitUnlocked !== false);
       this.drawPlatforms(ctx, level.platforms, time);
       this.drawObstacles(ctx, level.obstacles || []);
+      this.drawHazards(ctx, level.hazards || [], time);
       this.drawCheckpoints(ctx, level.checkpoints || [], time);
       this.drawTargets(ctx, level.targets || [], time);
       this.drawOrbs(ctx, level.orbs, time);
@@ -353,6 +354,66 @@
           ctx.fillRect(o.x + o.w * 0.62, o.y + o.h * 0.35, o.w * 0.28, o.h * 0.35);
         }
 
+        ctx.restore();
+      }
+    }
+
+    drawHazards(ctx, hazards, time) {
+      for (let i = 0; i < hazards.length; i++) {
+        const h = hazards[i];
+        const cx = h.x + h.w * 0.5;
+        const cy = h.y + h.h * 0.5;
+
+        ctx.save();
+        if (h.type === 'mechanical') {
+          // Guide rail for vertical/horizontal mechanical hazard
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          if (h.axis === 'y') {
+            ctx.moveTo(cx, h.baseY + h.h * 0.5 - h.range);
+            ctx.lineTo(cx, h.baseY + h.h * 0.5 + h.range);
+          } else {
+            ctx.moveTo(h.baseX + h.w * 0.5 - h.range, cy);
+            ctx.lineTo(h.baseX + h.w * 0.5 + h.range, cy);
+          }
+          ctx.stroke();
+
+          // Spinning sawblade / gear
+          ctx.translate(cx, cy);
+          ctx.rotate(time * 5.2);
+          const outerR = Math.min(h.w, h.h) * 0.5;
+          const innerR = outerR * 0.72;
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          const teeth = 8;
+          for (let t = 0; t < teeth * 2; t++) {
+            const ang = (t * Math.PI) / teeth;
+            const r = t % 2 === 0 ? outerR : innerR;
+            const tx = Math.cos(ang) * r;
+            const ty = Math.sin(ang) * r;
+            if (t === 0) ctx.moveTo(tx, ty);
+            else ctx.lineTo(tx, ty);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(0, 0, outerR * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Moving debris chunk with crimson warning border
+          ctx.fillStyle = '#475569';
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          this._roundedRect(ctx, h.x, h.y, h.w, h.h, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(h.x + 5, h.y + 5, h.w * 0.45, h.h * 0.45);
+        }
         ctx.restore();
       }
     }

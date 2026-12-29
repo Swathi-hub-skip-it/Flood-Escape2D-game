@@ -105,6 +105,10 @@
           { x: 315, y: -135 },
           { x: 645, y: -235 },
           { x: 450, y: -332 }
+        ],
+        // Reusable moving hazards (horizontal & vertical)
+        hazards: [
+          { x: 260, y: -165, w: 34, h: 20, type: 'debris', axis: 'x', range: 70, speed: 1.4, phase: 0 }
         ]
       },
       2: {
@@ -148,6 +152,11 @@
           { x: 665, y: -342 },
           { x: 192, y: -512 },
           { x: 672, y: -522 }
+        ],
+        // Reusable moving hazards (horizontal debris & vertical mechanical saw)
+        hazards: [
+          { x: 420, y: -160, w: 38, h: 22, type: 'debris',     axis: 'x', range: 95, speed: 1.9, phase: 0 },
+          { x: 432, y: -345, w: 34, h: 34, type: 'mechanical', axis: 'y', range: 58, speed: 2.1, phase: 0.7 }
         ]
       }
     },
