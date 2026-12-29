@@ -33,11 +33,16 @@
         <div class="hud-chip">SECTOR <strong id="hud-level">1</strong></div>
         <div class="hud-chip">SCORE <strong id="hud-score">0</strong></div>
         <div class="hud-chip">BEST <strong id="hud-best">0</strong></div>
+        <div class="hud-chip">TIME <time id="hud-time" datetime="PT0S">00:00</time></div>
+        <div id="hud-water-chip" class="hud-chip hud-water-chip" aria-label="Floodwater level">FLOOD <strong id="hud-water">-3m</strong></div>
+        <div id="hud-target-chip" class="hud-chip hud-target-chip" aria-label="Escape target status" hidden>
+          TARGETS <strong id="hud-targets">A OFF / B OFF</strong>
+        </div>
       </div>
       <div class="hud-center">
         <div class="height-meter" aria-label="Height progress">
           <div id="hud-progress-fill" class="height-fill"></div>
-          <span id="hud-progress-text" class="height-text">0m</span>
+          <span id="hud-progress-text" class="height-text">CLIMB 0m / 66m</span>
         </div>
       </div>
       <div class="hud-right">

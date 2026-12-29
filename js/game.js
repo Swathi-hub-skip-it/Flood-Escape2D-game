@@ -37,6 +37,7 @@
 
       this.cameraY = this.level.topY * 0.5;
       this.elapsed = 0;
+      this.runTime = 0;
       this._emitHUD();
     }
 
@@ -63,21 +64,29 @@
     }
 
     _emitHUD() {
-      const pct = Math.max(0, Math.min(100, (this.maxHeightReached / this.level.totalHeight) * 100));
+      const pct = Math.max(0, Math.min(100, (this.currentHeight / this.level.totalHeight) * 100));
+      const targets = this.level.targets || [];
       this.onHUDUpdate({
         levelNum: this.levelNum,
         score: this.score,
         bestScore: this.bestScore,
         progressPct: pct,
         currentHeightMeters: Math.round(this.currentHeight / CONFIG.PIXELS_PER_METER),
-        heightMeters: Math.round(this.maxHeightReached / CONFIG.PIXELS_PER_METER),
+        totalHeightMeters: Math.round(this.level.totalHeight / CONFIG.PIXELS_PER_METER),
+        waterLevelMeters: Math.round((this.level.floorY - this.water.y) / CONFIG.PIXELS_PER_METER),
+        runTime: this.runTime,
+        waterDanger: this.water.isPlayerInDanger(this.player),
+        targets: targets.map(target => ({ label: target.label, activated: target.activated })),
         currentFloor: this.currentFloor,
         highestFloor: this.highestFloorReached
       });
     }
 
     loadLevel(num, resetScore) {
-      if (resetScore) this.score = 0;
+      if (resetScore) {
+        this.score = 0;
+        this.runTime = 0;
+      }
       this.baseLevelScore = this.score;
       this.currentHeight = 0;
       this.maxHeightReached = 0;
@@ -170,6 +179,7 @@
         return;
       }
 
+      this.runTime += dt;
       this._updatePlatforms(dt);
       this._updateHazards();
       this.player.update(dt, this.input.state, this.level, this.sound, this.particles);

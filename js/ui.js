@@ -16,6 +16,11 @@
       this.hudLevel = document.getElementById('hud-level');
       this.hudScore = document.getElementById('hud-score');
       this.hudBest = document.getElementById('hud-best');
+      this.hudTime = document.getElementById('hud-time');
+      this.hudWater = document.getElementById('hud-water');
+      this.hudWaterChip = document.getElementById('hud-water-chip');
+      this.hudTargetChip = document.getElementById('hud-target-chip');
+      this.hudTargets = document.getElementById('hud-targets');
       this.hudProgressFill = document.getElementById('hud-progress-fill');
       this.hudProgressText = document.getElementById('hud-progress-text');
 
@@ -74,13 +79,41 @@
       if (this.hudLevel) this.hudLevel.textContent = String(data.levelNum);
       if (this.hudScore) this.hudScore.textContent = String(data.score);
       if (this.hudBest) this.hudBest.textContent = String(data.bestScore);
+      if (this.hudTime) {
+        const totalSeconds = Math.max(0, Math.floor(data.runTime || 0));
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        const timeText = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+        if (this.hudTime.textContent !== timeText) this.hudTime.textContent = timeText;
+        this.hudTime.setAttribute('datetime', 'PT' + totalSeconds + 'S');
+      }
+      if (this.hudWater) {
+        const level = Math.round(data.waterLevelMeters || 0);
+        const waterText = (level > 0 ? '+' : '') + level + 'm';
+        if (this.hudWater.textContent !== waterText) this.hudWater.textContent = waterText;
+      }
+      if (this.hudWaterChip) {
+        this.hudWaterChip.classList.toggle('danger', Boolean(data.waterDanger));
+      }
+      const targets = data.targets || [];
+      if (this.hudTargetChip) {
+        this.hudTargetChip.hidden = targets.length === 0;
+        this.hudTargetChip.classList.toggle('complete', targets.length > 0 && targets.every(target => target.activated));
+      }
+      if (this.hudTargets) {
+        const targetText = targets.map(target =>
+          target.label + ' ' + (target.activated ? 'ON' : 'OFF')
+        ).join(' / ');
+        if (this.hudTargets.textContent !== targetText) this.hudTargets.textContent = targetText;
+      }
       if (this.hudProgressFill) {
         this.hudProgressFill.style.width = data.progressPct.toFixed(1) + '%';
       }
       if (this.hudProgressText) {
-        const cur = typeof data.currentHeightMeters === 'number' ? data.currentHeightMeters : data.heightMeters;
-        const max = data.heightMeters;
-        this.hudProgressText.textContent = cur + 'm / MAX ' + max + 'm';
+        const progressText = 'CLIMB ' + data.currentHeightMeters + 'm / ' + data.totalHeightMeters + 'm';
+        if (this.hudProgressText.textContent !== progressText) {
+          this.hudProgressText.textContent = progressText;
+        }
       }
     }
 

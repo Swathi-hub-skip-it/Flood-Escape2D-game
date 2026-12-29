@@ -240,12 +240,15 @@ kbd {
   top: 0;
   left: 0;
   right: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "metrics actions"
+    "progress progress";
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-  background: linear-gradient(180deg, rgba(4, 7, 13, 0.85) 0%, rgba(4, 7, 13, 0) 100%);
+  gap: 10px 14px;
+  padding: 12px 16px 14px;
+  background: linear-gradient(180deg, rgba(4, 7, 13, 0.9) 0%, rgba(4, 7, 13, 0.48) 72%, rgba(4, 7, 13, 0) 100%);
   pointer-events: none;
   z-index: 10;
 }
@@ -255,12 +258,22 @@ kbd {
   display: none;
 }
 
-.hud-left,
-.hud-right {
+.hud-left {
+  grid-area: metrics;
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
+}
+
+.hud-right {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-self: end;
 }
 
 .hud-brand {
@@ -272,6 +285,9 @@ kbd {
 }
 
 .hud-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   padding: 5px 10px;
   border-radius: 8px;
   background: rgba(15, 23, 42, 0.72);
@@ -279,22 +295,57 @@ kbd {
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.hud-chip[hidden] {
+  display: none;
 }
 
 .hud-chip strong {
   color: var(--text-main);
-  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-chip time {
+  color: var(--text-main);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-water-chip {
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.hud-water-chip strong {
+  color: var(--accent-blue);
+}
+
+.hud-water-chip.danger {
+  border-color: rgba(251, 113, 133, 0.72);
+  color: var(--danger);
+  box-shadow: 0 0 14px rgba(251, 113, 133, 0.16);
+}
+
+.hud-water-chip.danger strong {
+  color: var(--danger);
+}
+
+.hud-target-chip.complete {
+  border-color: rgba(45, 212, 191, 0.55);
+  color: var(--accent-teal);
 }
 
 .hud-center {
-  flex: 1;
-  max-width: 240px;
-  min-width: 90px;
+  grid-area: progress;
+  width: min(520px, 100%);
+  justify-self: center;
+  min-width: 0;
 }
 
 .height-meter {
   position: relative;
-  height: 18px;
+  height: 20px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.82);
   border: 1px solid rgba(56, 189, 248, 0.25);
@@ -387,17 +438,34 @@ kbd {
 
 @media (max-width: 640px) {
   .hud {
-    padding: 10px 10px;
-    gap: 6px;
+    padding: 9px 10px 12px;
+    gap: 8px 6px;
   }
 
   .hud-brand {
     display: none;
   }
 
+  .hud-left {
+    gap: 5px;
+  }
+
   .hud-chip {
     padding: 4px 7px;
     font-size: 0.68rem;
+    letter-spacing: 0.04em;
+  }
+
+  .hud-right {
+    gap: 5px;
+  }
+
+  .hud-center {
+    width: 100%;
+  }
+
+  .height-meter {
+    height: 18px;
   }
 
   .overlay-card {
