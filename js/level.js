@@ -175,7 +175,7 @@
     }));
 
     // Exit hatch positioned on the top floor platform
-    const exitW = B.EXIT_WIDTH || 108;
+    const exitW = (data && data.exitWidth) || B.EXIT_WIDTH || 108;
     const exitH = B.EXIT_HEIGHT || 58;
     const topPlat = platforms[platforms.length - 1];
     const exit = {

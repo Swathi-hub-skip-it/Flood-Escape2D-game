@@ -115,27 +115,28 @@
         id: 2,
         name: 'SECTOR 2: FLOOD CORE',
         spawn: { x: 436, y: -40 },
-        flood: { startOffset: 34, speed: 58, dangerDistance: 95, submergeRatio: 0.62, failOnTouch: false },
+        flood: { startOffset: 34, speed: 48, dangerDistance: 95, submergeRatio: 0.62, failOnTouch: false },
+        exitWidth: 150,
         exitLabel: 'CORE EXIT',
         requireAllTargets: true,
         // Two configurable escape switches/targets that must both be activated to unlock EXIT
         targets: [
           { id: 'sw-a', label: 'A', x: 142, y: -296, w: 34, h: 42 },
-          { id: 'sw-b', label: 'B', x: 718, y: -306, w: 34, h: 42 }
+          { id: 'sw-b', label: 'B', x: 627, y: -306, w: 34, h: 42 }
         ],
         checkpoints: [
-          { id: 'cp-1', x: 700, y: -116, w: 28, h: 40 },
-          { id: 'cp-2', x: 700, y: -486, w: 28, h: 40 }
+          { id: 'cp-1', x: 690, y: -116, w: 28, h: 40 },
+          { id: 'cp-2', x: 625, y: -486, w: 28, h: 40 }
         ],
         platforms: [
           { x: 120, y: -96,  w: 120, h: 18, type: 'crumbly' },
-          { x: 665, y: -116, w: 120, h: 18, type: 'solid' },
-          { x: 340, y: -206, w: 140, h: 18, type: 'moving', range: 90, speed: 1.8, phase: 0.6 },
+          { x: 635, y: -116, w: 140, h: 18, type: 'solid' },
+          { x: 330, y: -206, w: 180, h: 18, type: 'moving', range: 30, speed: 1.2, phase: 0.6 },
           { x: 95,  y: -296, w: 130, h: 18, type: 'solid' },
-          { x: 675, y: -306, w: 130, h: 18, type: 'crumbly' },
-          { x: 350, y: -396, w: 135, h: 18, type: 'moving', range: 85, speed: 2, phase: 1.4 },
+          { x: 580, y: -306, w: 135, h: 18, type: 'crumbly' },
+          { x: 310, y: -396, w: 180, h: 18, type: 'moving', range: 30, speed: 1.5, phase: 1.4 },
           { x: 105, y: -476, w: 125, h: 18, type: 'crumbly' },
-          { x: 675, y: -486, w: 125, h: 18, type: 'solid' },
+          { x: 580, y: -486, w: 135, h: 18, type: 'solid' },
           { x: 360, y: -566, w: 180, h: 20, type: 'final' }
         ],
         obstacles: [
@@ -156,8 +157,8 @@
         // Reusable moving hazards (horizontal debris & vertical mechanical saw)
         hazards: [
           { x: 420, y: -160, w: 38, h: 22, type: 'debris',     axis: 'x', range: 95, speed: 1.9, phase: 0 },
-          { x: 432, y: -345, w: 34, h: 34, type: 'mechanical', axis: 'y', range: 58, speed: 2.1, phase: 0.7 },
-          { x: 410, y: -526, w: 38, h: 22, type: 'debris',     axis: 'x', range: 125, speed: 2.6, phase: 1.1 }
+          { x: 390, y: -345, w: 34, h: 34, type: 'mechanical', axis: 'y', range: 32, speed: 2.1, phase: 0.7 },
+          { x: 300, y: -526, w: 38, h: 22, type: 'debris',     axis: 'x', range: 100, speed: 2.6, phase: 1.1 }
         ]
       }
     },
@@ -199,7 +200,7 @@
     WATER_BUBBLE_COUNT: 18,
     LEVEL_WATER_SPEEDS: {
       1: 26,
-      2: 42
+      2: 48
     },
     BASE_WATER_SPEED: 26,
     WATER_SPEED_PER_LEVEL: 10,
