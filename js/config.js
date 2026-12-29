@@ -82,38 +82,29 @@
       1: {
         id: 1,
         name: 'SECTOR 1: LOWER SHAFT',
-        spawn: { x: 436, y: -40 },
-        flood: { startOffset: 34, speed: 26, dangerDistance: 85, submergeRatio: 0.62, failOnTouch: false },
+        spawn: { x: 140, y: -40 },
+        flood: { startOffset: 34, speed: 24, dangerDistance: 85, submergeRatio: 0.62, failOnTouch: false },
         checkpoints: [
-          { id: 'cp-1', x: 410, y: -196, w: 28, h: 40 },
-          { id: 'cp-2', x: 180, y: -476, w: 28, h: 40 }
+          { id: 'cp-1', x: 350, y: -95, w: 28, h: 40 }
         ],
+        // Clear two-step upward climbing layout:
+        // Ground (y=0) -> Elevated Platform 1 (y=-95) -> Elevated Platform 2 (y=-195) -> Upper Exit (y=-290)
         platforms: [
-          { x: 110, y: -96,  w: 190, h: 18, type: 'solid' },
-          { x: 560, y: -116, w: 185, h: 18, type: 'solid' },
-          { x: 320, y: -196, w: 210, h: 18, type: 'solid' },
-          { x: 96,  y: -286, w: 175, h: 18, type: 'solid' },
-          { x: 575, y: -296, w: 175, h: 18, type: 'crumbly' },
-          { x: 300, y: -386, w: 195, h: 18, type: 'moving', range: 95, speed: 1.45, phase: 0 },
-          { x: 110, y: -476, w: 170, h: 18, type: 'solid' },
-          { x: 590, y: -486, w: 170, h: 18, type: 'solid' },
-          { x: 315, y: -566, w: 270, h: 20, type: 'solid' }
+          { x: 250, y: -95,  w: 240, h: 20, type: 'solid' }, // Step 1 (elevated platform 1)
+          { x: 520, y: -195, w: 240, h: 20, type: 'solid' }, // Step 2 (elevated platform 2)
+          { x: 295, y: -290, w: 310, h: 22, type: 'solid' }  // Upper destination platform (EXIT)
         ],
+        // Static obstacles placed along the climbing route
         obstacles: [
-          { x: 52,  y: -38,  w: 64, h: 38, type: 'debris' },
-          { x: 770, y: -44,  w: 78, h: 44, type: 'barrier' },
-          { x: 356, y: -34,  w: 56, h: 34, type: 'beam' },
-          { x: 112, y: -316, w: 46, h: 30, type: 'barrier' },
-          { x: 702, y: -514, w: 44, h: 28, type: 'debris' }
+          { x: 52,  y: -38,  w: 54, h: 38, type: 'debris' },
+          { x: 760, y: -44,  w: 78, h: 44, type: 'barrier' },
+          { x: 448, y: -125, w: 40, h: 30, type: 'beam' },
+          { x: 530, y: -225, w: 40, h: 30, type: 'barrier' }
         ],
         orbs: [
-          { x: 205, y: -132 },
-          { x: 652, y: -152 },
-          { x: 425, y: -232 },
-          { x: 183, y: -322 },
-          { x: 662, y: -332 },
-          { x: 195, y: -512 },
-          { x: 675, y: -522 }
+          { x: 315, y: -135 },
+          { x: 645, y: -235 },
+          { x: 450, y: -332 }
         ]
       },
       2: {
