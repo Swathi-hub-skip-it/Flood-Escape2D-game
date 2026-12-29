@@ -3,6 +3,10 @@
 
   const CONFIG = global.FloodEscape.CONFIG;
 
+  function overlaps(ax, ay, aw, ah, bx, by, bw, bh) {
+    return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+  }
+
   class Player {
     constructor(x, y) {
       this.w = CONFIG.PLAYER_WIDTH;
@@ -31,10 +35,9 @@
 
     /** Keeps the survivor inside the shaft walls and ceiling boundary. */
     applyBounds(level) {
-      this.wallDir = 0;
       const minX = level.wallThickness;
       const maxX = level.width - level.wallThickness - this.w;
-      const minY = level.topY - 120;
+      const minY = level.topY;
 
       if (this.x <= minX) {
         this.x = minX;
@@ -51,14 +54,15 @@
         this.vy = Math.max(0, this.vy);
       }
 
-      return { minX, maxX };
+      return { minX, maxX, minY };
     }
 
     update(dt, input, level, sound, particles) {
       if (!this.alive) return;
 
-      const prevBottom = this.y + this.h;
       const wasOnGround = this.onGround;
+      const prevBottom = this.y + this.h;
+      const prevTop = this.y;
 
       if (input.jumpPressed) {
         this.jumpBufferTimer = CONFIG.JUMP_BUFFER;
@@ -118,7 +122,7 @@
         this.vy += CONFIG.GRAVITY * 1.2 * dt;
       }
 
-      // Gravity
+      // Gravity & fall speed limit
       this.vy += CONFIG.GRAVITY * dt;
       if (this.wallDir !== 0 && !this.onGround && this.vy > CONFIG.WALL_SLIDE_SPEED) {
         this.vy = CONFIG.WALL_SLIDE_SPEED;
@@ -126,53 +130,81 @@
         this.vy = Math.min(this.vy, CONFIG.MAX_FALL_SPEED);
       }
 
-      // Integrate X & enforce shaft boundaries
+      // --- X-Axis Integration & Wall/Side Platform Collision ---
+      this.wallDir = 0;
       this.x += this.vx * dt;
-      const { minX, maxX } = this.applyBounds(level);
+      this.applyBounds(level);
 
-      // Integrate Y & one-way platform landing
-      this.y += this.vy * dt;
-      if (this.y < level.topY - 120) {
-        this.y = level.topY - 120;
-        this.vy = Math.max(0, this.vy);
+      const platforms = level.platforms || [];
+      for (let i = 0; i < platforms.length; i++) {
+        const p = platforms[i];
+        if (p.broken) continue;
+        if (!overlaps(this.x, this.y, this.w, this.h, p.x, p.y, p.w, p.h)) continue;
+
+        if (this.vx > 0) {
+          this.x = p.x - this.w;
+          this.vx = 0;
+          this.wallDir = 1;
+        } else if (this.vx < 0) {
+          this.x = p.x + p.w;
+          this.vx = 0;
+          this.wallDir = -1;
+        }
       }
+
+      // --- Y-Axis Integration, Landing & Ceiling Collision ---
+      this.y += this.vy * dt;
       this.onGround = false;
+      this.applyBounds(level);
 
-      if (this.vy >= 0) {
+      for (let i = 0; i < platforms.length; i++) {
+        const p = platforms[i];
+        if (p.broken) continue;
+
+        const overlapsX = this.x + this.w > p.x + 1 && this.x < p.x + p.w - 1;
+        if (!overlapsX) continue;
+
         const currBottom = this.y + this.h;
-        for (let i = 0; i < level.platforms.length; i++) {
-          const p = level.platforms[i];
-          if (p.broken) continue;
-          const overlapsX = this.x + this.w > p.x + 3 && this.x < p.x + p.w - 3;
-          if (overlapsX && prevBottom <= p.y + 8 && currBottom >= p.y) {
-            this.y = p.y - this.h;
-            this.vy = 0;
-            this.onGround = true;
+        const currTop = this.y;
 
-            if (p.type === 'crumbly' && !p.crumbling) {
-              p.crumbling = true;
-              p.crumbleTimer = CONFIG.CRUMBLE_DURATION;
-            }
+        // Landing on top of static or moving platform (swept check prevents tunneling)
+        if (this.vy >= 0 && prevBottom <= p.y + 10 && currBottom >= p.y) {
+          this.y = p.y - this.h;
+          this.vy = 0;
+          this.onGround = true;
 
-            if (p.type === 'moving' && p.dx) {
-              this.x = Math.max(minX, Math.min(maxX, this.x + p.dx));
-            }
-
-            if (!wasOnGround) {
-              this.squash = 1.24;
-              sound.land();
-              particles.burst(this.x + this.w * 0.5, p.y, 5, {
-                color: '#cbd5e1',
-                speedMin: 20,
-                speedMax: 75,
-                angleMin: Math.PI * 1.1,
-                angleMax: Math.PI * 1.9,
-                gravity: 160,
-                lifeMax: 0.28
-              });
-            }
-            break;
+          if (p.type === 'crumbly' && !p.crumbling) {
+            p.crumbling = true;
+            p.crumbleTimer = CONFIG.CRUMBLE_DURATION;
           }
+
+          // Carry player smoothly with moving platform without pushing through walls
+          if (p.type === 'moving' && p.dx) {
+            this.x += p.dx;
+            this.applyBounds(level);
+          }
+
+          if (!wasOnGround) {
+            this.squash = 1.24;
+            sound.land();
+            particles.burst(this.x + this.w * 0.5, p.y, 5, {
+              color: '#cbd5e1',
+              speedMin: 20,
+              speedMax: 75,
+              angleMin: Math.PI * 1.1,
+              angleMax: Math.PI * 1.9,
+              gravity: 160,
+              lifeMax: 0.28
+            });
+          }
+          break;
+        }
+
+        // Ceiling / underside collision when jumping upward into a platform
+        if (this.vy < 0 && prevTop >= p.y + p.h - 10 && currTop <= p.y + p.h) {
+          this.y = p.y + p.h;
+          this.vy = 0;
+          break;
         }
       }
 
