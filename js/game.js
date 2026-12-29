@@ -166,7 +166,7 @@
       // Keep the entire building framed within the single screen
       this.cameraY = this.level.topY * 0.5;
 
-      if (this.water.isPlayerSubmerged(this.player)) {
+      if (this.water.hasFailed(this.player)) {
         this._triggerGameOver();
         return;
       }
@@ -265,6 +265,7 @@
         level: this.level,
         player: this.player,
         water: this.water,
+        inDanger: this.mode === 'playing' && this.water.isPlayerInDanger(this.player),
         particles: this.particles.items,
         cameraY: this.cameraY,
         time: this.elapsed,

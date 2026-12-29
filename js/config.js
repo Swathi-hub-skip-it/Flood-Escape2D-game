@@ -83,8 +83,12 @@
     CAMERA_OFFSET_Y: -60,
     CAMERA_SMOOTHING: 6.5,
 
-    // Water physics (configurable starting level and per-level rising speeds)
+    // Water physics (configurable starting level, per-level speeds, danger & failure)
     WATER_START_OFFSET: 34,
+    WATER_DANGER_DISTANCE: 85,
+    WATER_SUBMERGE_RATIO: 0.62,
+    WATER_FAIL_ON_TOUCH: false,
+    WATER_BUBBLE_COUNT: 18,
     LEVEL_WATER_SPEEDS: {
       1: 26,
       2: 42

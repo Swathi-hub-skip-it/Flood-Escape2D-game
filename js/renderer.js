@@ -84,7 +84,7 @@
         this.drawPlayer(ctx, player);
       }
       this.drawParticles(ctx, particles);
-      this.drawWater(ctx, level, water);
+      this.drawWater(ctx, level, water, snapshot.inDanger);
 
       ctx.restore();
 
@@ -406,21 +406,37 @@
       ctx.globalAlpha = 1;
     }
 
-    drawWater(ctx, level, water) {
+    drawWater(ctx, level, water, inDanger) {
       const bottomY = level.floorY + 36;
       if (water.y > bottomY + 120) return;
 
       const wt = level.wallThickness;
       const startX = wt;
       const endX = level.width - wt;
+      const innerW = endX - startX;
       const step = 18;
 
       ctx.save();
+
+      // Secondary back wave for subtle depth
       ctx.beginPath();
       ctx.moveTo(startX, bottomY);
       for (let x = startX; x <= endX + step; x += step) {
         const clampedX = Math.min(x, endX);
-        const sy = Math.min(bottomY, Math.max(level.topY, water.surfaceHeightAt(clampedX)));
+        const sy = Math.min(bottomY, Math.max(level.topY, water.surfaceHeightAt(clampedX, 1.8) - 4));
+        ctx.lineTo(clampedX, sy);
+      }
+      ctx.lineTo(endX, bottomY);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(14, 116, 144, 0.34)';
+      ctx.fill();
+
+      // Primary foreground floodwater body
+      ctx.beginPath();
+      ctx.moveTo(startX, bottomY);
+      for (let x = startX; x <= endX + step; x += step) {
+        const clampedX = Math.min(x, endX);
+        const sy = Math.min(bottomY, Math.max(level.topY, water.surfaceHeightAt(clampedX, 0)));
         ctx.lineTo(clampedX, sy);
       }
       ctx.lineTo(endX, bottomY);
@@ -433,15 +449,43 @@
       ctx.fillStyle = grad;
       ctx.fill();
 
+      // Lightweight surface reflections (shimmering vertical streaks)
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.12)';
+      for (let i = 0; i < 6; i++) {
+        const rx = startX + ((i + 0.5) / 6) * innerW + Math.sin(water.waveTime * 1.4 + i) * 14;
+        const rw = 16 + (i % 2) * 12;
+        ctx.fillRect(rx - rw * 0.5, water.y - 10, rw, 58);
+      }
+
+      // Rising bubbles inside water column
+      const bubbles = water.bubbles || [];
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.18)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < bubbles.length; i++) {
+        const b = bubbles[i];
+        const bx = startX + b.nx * innerW + Math.sin(water.waveTime * 2.2 + b.drift) * 4;
+        const by = water.y + b.depth;
+        if (by > bottomY || by < water.y + 4) continue;
+        ctx.beginPath();
+        ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Glowing wave crest (pulses slightly warmer when player is in danger)
       ctx.beginPath();
       for (let x = startX; x <= endX + step; x += step) {
         const clampedX = Math.min(x, endX);
-        const sy = Math.min(bottomY, Math.max(level.topY, water.surfaceHeightAt(clampedX)));
+        const sy = Math.min(bottomY, Math.max(level.topY, water.surfaceHeightAt(clampedX, 0)));
         if (x === startX) ctx.moveTo(clampedX, sy);
         else ctx.lineTo(clampedX, sy);
       }
-      ctx.strokeStyle = CONFIG.COLORS.waterSurface;
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = inDanger ? '#fb7185' : CONFIG.COLORS.waterSurface;
+      ctx.lineWidth = inDanger ? 5 : 4;
       ctx.stroke();
 
       ctx.restore();
