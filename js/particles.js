@@ -1,6 +1,10 @@
 (function (global) {
   'use strict';
 
+  /**
+   * Pure particle simulation (no canvas rendering).
+   * Rendering is handled by FloodEscape.Renderer.
+   */
   class ParticleSystem {
     constructor() {
       this.items = [];
@@ -53,19 +57,6 @@
         p.x += p.vx * dt;
         p.y += p.vy * dt;
       }
-    }
-
-    draw(ctx) {
-      for (let i = 0; i < this.items.length; i++) {
-        const p = this.items[i];
-        const alpha = Math.max(0, p.life / p.maxLife);
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
     }
   }
 

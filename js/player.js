@@ -141,7 +141,7 @@
 
             if (p.type === 'crumbly' && !p.crumbling) {
               p.crumbling = true;
-              p.crumbleTimer = 0.55;
+              p.crumbleTimer = CONFIG.CRUMBLE_DURATION;
             }
 
             if (p.type === 'moving' && p.dx) {

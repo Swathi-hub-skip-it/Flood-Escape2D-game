@@ -3,15 +3,26 @@
 
   const CONFIG = global.FloodEscape.CONFIG;
 
+  /**
+   * Pure HTML5 Canvas 2D renderer.
+   * Reads a state snapshot from GameEngine and performs no game logic mutations.
+   */
   class Renderer {
     constructor(canvas) {
+      if (!canvas || typeof canvas.getContext !== 'function') {
+        throw new Error('FloodEscape.Renderer requires a valid HTML5 <canvas> element.');
+      }
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
+      if (!this.ctx) {
+        throw new Error('Unable to acquire 2D rendering context.');
+      }
+
       this.width = 1;
       this.height = 1;
       this.dpr = 1;
       this.rainDrops = [];
-      for (let i = 0; i < 65; i++) {
+      for (let i = 0; i < CONFIG.RAIN_DROP_COUNT; i++) {
         this.rainDrops.push({
           x: Math.random(),
           y: Math.random(),
@@ -24,16 +35,16 @@
     resize() {
       const rect = this.canvas.getBoundingClientRect();
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.width = Math.max(1, Math.floor(rect.width));
-      this.height = Math.max(1, Math.floor(rect.height));
+      this.width = Math.max(1, Math.floor(rect.width || window.innerWidth));
+      this.height = Math.max(1, Math.floor(rect.height || window.innerHeight));
       this.canvas.width = Math.floor(this.width * this.dpr);
       this.canvas.height = Math.floor(this.height * this.dpr);
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     }
 
-    render(state) {
+    render(snapshot) {
       const ctx = this.ctx;
-      const { level, player, water, particles, cameraY, time, mode } = state;
+      const { level, player, water, particles, cameraY, time, mode } = snapshot;
 
       ctx.clearRect(0, 0, this.width, this.height);
 
@@ -44,33 +55,32 @@
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, this.width, this.height);
 
-      // Compute responsive world scale so shaft fits cleanly on desktop & mobile
+      // Responsive scale so the shaft fits cleanly across desktop and mobile
       const scale = Math.min(this.width / level.width, Math.max(0.55, this.height / 760));
       const worldScreenW = level.width * scale;
       const offsetX = (this.width - worldScreenW) * 0.5;
       const offsetY = this.height * 0.56 - cameraY * scale;
 
-      // Subtle falling rain ambience in screen space
       this.drawRain(ctx, time);
 
       ctx.save();
       ctx.translate(offsetX, offsetY);
       ctx.scale(scale, scale);
 
-      this.drawShaftBackground(ctx, level, cameraY, this.height / scale);
-      this.drawWalls(ctx, level, cameraY, this.height / scale);
+      const viewH = this.height / scale;
+      this.drawShaftBackground(ctx, level, cameraY, viewH);
+      this.drawWalls(ctx, level, cameraY, viewH);
       this.drawExit(ctx, level.exit, time);
       this.drawPlatforms(ctx, level.platforms, time);
       this.drawOrbs(ctx, level.orbs, time);
       if (player.alive || mode === 'title') {
-        this.drawPlayer(ctx, player, time);
+        this.drawPlayer(ctx, player);
       }
-      particles.draw(ctx);
-      this.drawWater(ctx, level, water, cameraY, this.height / scale);
+      this.drawParticles(ctx, particles);
+      this.drawWater(ctx, level, water, cameraY, viewH);
 
       ctx.restore();
 
-      // Subtle title-mode vignette to keep title crisp and readable
       if (mode === 'title') {
         const vig = ctx.createRadialGradient(
           this.width * 0.5,
@@ -85,6 +95,25 @@
         ctx.fillStyle = vig;
         ctx.fillRect(0, 0, this.width, this.height);
       }
+    }
+
+    _roundedRect(ctx, x, y, w, h, radii) {
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x, y, w, h, radii);
+        return;
+      }
+      const r = Array.isArray(radii) ? radii[0] : (radii || 0);
+      const radius = Math.min(r, w * 0.5, h * 0.5);
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
     }
 
     drawRain(ctx, time) {
@@ -109,11 +138,9 @@
       const startY = cameraY - viewH * 0.8;
       const endY = cameraY + viewH * 0.8;
 
-      // Dark chamber interior
-      ctx.fillStyle = '#091224';
+      ctx.fillStyle = CONFIG.COLORS.shaftFill;
       ctx.fillRect(innerL, startY, innerW, endY - startY);
 
-      // Horizontal structural girders & subtle height markers
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
       ctx.lineWidth = 2;
       for (let i = 0; i < level.girders.length; i++) {
@@ -126,7 +153,7 @@
         ctx.lineTo(innerL + innerW, gy);
         ctx.stroke();
 
-        const meters = Math.max(0, Math.round(Math.abs(gy) / 10));
+        const meters = Math.max(0, Math.round(Math.abs(gy) / CONFIG.PIXELS_PER_METER));
         ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
         ctx.font = '700 13px "Segoe UI", sans-serif';
         ctx.fillText(meters + 'm', innerL + 14, gy - 14);
@@ -152,12 +179,9 @@
         const p = platforms[i];
         if (p.broken) continue;
 
-        let jitterX = 0;
-        if (p.crumbling) {
-          jitterX = Math.sin(time * 65) * 3;
-        }
-
+        const jitterX = p.crumbling ? Math.sin(time * 65) * 3 : 0;
         const x = p.x + jitterX;
+
         let fill = CONFIG.COLORS.platSolid;
         let top = CONFIG.COLORS.platSolidTop;
         if (p.type === 'moving') {
@@ -170,12 +194,12 @@
 
         ctx.fillStyle = fill;
         ctx.beginPath();
-        ctx.roundRect(x, p.y, p.w, p.h, 5);
+        this._roundedRect(ctx, x, p.y, p.w, p.h, 5);
         ctx.fill();
 
         ctx.fillStyle = top;
         ctx.beginPath();
-        ctx.roundRect(x, p.y, p.w, 5, [5, 5, 0, 0]);
+        this._roundedRect(ctx, x, p.y, p.w, 5, [5, 5, 0, 0]);
         ctx.fill();
       }
     }
@@ -207,7 +231,6 @@
       const pulse = 0.65 + 0.35 * Math.sin(time * 4.5);
 
       ctx.save();
-      // Beacon glow
       const glow = ctx.createRadialGradient(
         exit.x + exit.w * 0.5,
         exit.y + exit.h * 0.5,
@@ -221,16 +244,14 @@
       ctx.fillStyle = glow;
       ctx.fillRect(exit.x - 60, exit.y - 60, exit.w + 120, exit.h + 100);
 
-      // Hatch frame
       ctx.fillStyle = '#0f2933';
       ctx.strokeStyle = CONFIG.COLORS.exitGlow;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.roundRect(exit.x, exit.y, exit.w, exit.h, [12, 12, 0, 0]);
+      this._roundedRect(ctx, exit.x, exit.y, exit.w, exit.h, [12, 12, 0, 0]);
       ctx.fill();
       ctx.stroke();
 
-      // Label
       ctx.fillStyle = CONFIG.COLORS.exitGlow;
       ctx.font = '800 14px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
@@ -238,7 +259,7 @@
       ctx.restore();
     }
 
-    drawPlayer(ctx, player, time) {
+    drawPlayer(ctx, player) {
       const cx = player.x + player.w * 0.5;
       const bottomY = player.y + player.h;
       const scaleY = player.squash;
@@ -248,37 +269,45 @@
       ctx.translate(cx, bottomY);
       ctx.scale(scaleX * player.facing, scaleY);
 
-      // Legs animation
       const stride = player.onGround && Math.abs(player.vx) > 20 ? Math.sin(player.animTime * 2.2) * 5 : 0;
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(-9 + stride, -11, 7, 11);
       ctx.fillRect(2 - stride, -11, 7, 11);
 
-      // Suit torso
       ctx.fillStyle = CONFIG.COLORS.playerSuit;
       ctx.beginPath();
-      ctx.roundRect(-12, -28, 24, 20, 6);
+      this._roundedRect(ctx, -12, -28, 24, 20, 6);
       ctx.fill();
 
-      // Oxygen tank
       ctx.fillStyle = '#64748b';
       ctx.beginPath();
-      ctx.roundRect(-16, -26, 6, 15, 3);
+      this._roundedRect(ctx, -16, -26, 6, 15, 3);
       ctx.fill();
 
-      // Helmet
       ctx.fillStyle = CONFIG.COLORS.playerBody;
       ctx.beginPath();
-      ctx.roundRect(-11, -40, 22, 17, 7);
+      this._roundedRect(ctx, -11, -40, 22, 17, 7);
       ctx.fill();
 
-      // Glowing visor
       ctx.fillStyle = CONFIG.COLORS.playerVisor;
       ctx.beginPath();
-      ctx.roundRect(-1, -36, 11, 8, 3);
+      this._roundedRect(ctx, -1, -36, 11, 8, 3);
       ctx.fill();
 
       ctx.restore();
+    }
+
+    drawParticles(ctx, particles) {
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
     }
 
     drawWater(ctx, level, water, cameraY, viewH) {
@@ -305,7 +334,6 @@
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // Glowing crest line
       ctx.beginPath();
       for (let x = startX; x <= endX + step; x += step) {
         const clampedX = Math.min(x, endX);

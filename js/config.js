@@ -4,9 +4,13 @@
   global.FloodEscape = global.FloodEscape || {};
 
   global.FloodEscape.CONFIG = {
-    // Logical world width; height expands dynamically per level
+    // Persistence
+    BEST_SCORE_KEY: 'flood_escape_best_score_v1',
+
+    // Logical world width; height expands dynamically per sector
     WORLD_WIDTH: 900,
     WALL_THICKNESS: 36,
+    PIXELS_PER_METER: 10,
 
     // Player dimensions & physics
     PLAYER_WIDTH: 28,
@@ -24,22 +28,34 @@
     WALL_JUMP_X: 370,
     WALL_JUMP_Y: -590,
 
-    // Level scaling
+    // Level scaling & scoring
     BASE_LEVEL_HEIGHT: 1950,
     HEIGHT_PER_LEVEL: 380,
     PLATFORM_HEIGHT: 18,
+    CRUMBLE_DURATION: 0.55,
     EXIT_WIDTH: 112,
     EXIT_HEIGHT: 68,
+    ORB_SCORE: 100,
+    EXIT_BONUS: 250,
+
+    // Camera & loop
+    MAX_FRAME_DT: 0.05,
+    CAMERA_OFFSET_Y: -60,
+    CAMERA_SMOOTHING: 6.5,
 
     // Water physics
     BASE_WATER_SPEED: 34,
     WATER_SPEED_PER_LEVEL: 9,
     MAX_WATER_SPEED: 115,
 
+    // Visual ambience
+    RAIN_DROP_COUNT: 65,
+
     // Colors
     COLORS: {
       bgTop: '#08111f',
       bgBottom: '#040812',
+      shaftFill: '#091224',
       wallFill: '#111a2d',
       wallEdge: '#233554',
       platSolid: '#1f3250',

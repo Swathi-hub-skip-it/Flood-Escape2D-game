@@ -1,0 +1,279 @@
+(function (global) {
+  'use strict';
+
+  const FE = global.FloodEscape;
+  const CONFIG = FE.CONFIG;
+
+  /**
+   * Pure game simulation and state machine.
+   * Contains no direct DOM queries or canvas drawing calls.
+   */
+  class GameEngine {
+    constructor(deps) {
+      this.sound = deps.sound;
+      this.particles = deps.particles;
+      this.input = deps.input;
+      this.onStateChange = deps.onStateChange || function () {};
+      this.onHUDUpdate = deps.onHUDUpdate || function () {};
+      this.onLevelClear = deps.onLevelClear || function () {};
+      this.onGameOver = deps.onGameOver || function () {};
+
+      this.mode = 'title'; // 'title' | 'playing' | 'paused' | 'clear' | 'gameover'
+      this.levelNum = 1;
+      this.score = 0;
+      this.baseLevelScore = 0;
+      this.maxHeightReached = 0;
+      this.bestScore = this._loadBestScore();
+
+      this.level = FE.generateLevel(1);
+      this.player = new FE.Player(
+        this.level.width * 0.5 - CONFIG.PLAYER_WIDTH * 0.5,
+        this.level.floorY - CONFIG.PLAYER_HEIGHT
+      );
+      this.water = new FE.FloodWater();
+      this.water.reset(1, this.level.floorY);
+
+      this.cameraY = this.player.y - 110;
+      this.elapsed = 0;
+      this._emitHUD();
+    }
+
+    _loadBestScore() {
+      try {
+        return parseInt(localStorage.getItem(CONFIG.BEST_SCORE_KEY) || '0', 10) || 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    _saveBestScore() {
+      if (this.score > this.bestScore) {
+        this.bestScore = this.score;
+        try {
+          localStorage.setItem(CONFIG.BEST_SCORE_KEY, String(this.bestScore));
+        } catch (e) {}
+      }
+    }
+
+    _setMode(nextMode) {
+      this.mode = nextMode;
+      this.onStateChange(this.mode);
+    }
+
+    _emitHUD() {
+      const pct = Math.max(0, Math.min(100, (this.maxHeightReached / this.level.totalHeight) * 100));
+      this.onHUDUpdate({
+        levelNum: this.levelNum,
+        score: this.score,
+        bestScore: this.bestScore,
+        progressPct: pct,
+        heightMeters: Math.round(this.maxHeightReached / CONFIG.PIXELS_PER_METER)
+      });
+    }
+
+    loadSector(num, resetScore) {
+      this.levelNum = num;
+      if (resetScore) this.score = 0;
+      this.baseLevelScore = this.score;
+      this.maxHeightReached = 0;
+      this.level = FE.generateLevel(this.levelNum);
+      this.player.reset(
+        this.level.width * 0.5 - CONFIG.PLAYER_WIDTH * 0.5,
+        this.level.floorY - CONFIG.PLAYER_HEIGHT
+      );
+      this.water.reset(this.levelNum, this.level.floorY);
+      this.particles.clear();
+      this.input.reset();
+      this.cameraY = this.player.y - 110;
+      this._emitHUD();
+    }
+
+    startGame() {
+      this.sound.unlock();
+      this.loadSector(1, true);
+      this._setMode('playing');
+    }
+
+    nextSector() {
+      this.sound.unlock();
+      this.loadSector(this.levelNum + 1, false);
+      this._setMode('playing');
+    }
+
+    returnToTitle() {
+      this.loadSector(1, true);
+      this._setMode('title');
+    }
+
+    togglePause() {
+      if (this.mode === 'playing') {
+        this._setMode('paused');
+      } else if (this.mode === 'paused') {
+        this._setMode('playing');
+      }
+    }
+
+    handleConfirmAction() {
+      if (this.mode === 'title' || this.mode === 'gameover') {
+        this.startGame();
+        return true;
+      }
+      if (this.mode === 'clear') {
+        this.nextSector();
+        return true;
+      }
+      return false;
+    }
+
+    handleRestartAction() {
+      if (this.mode === 'playing' || this.mode === 'paused' || this.mode === 'gameover') {
+        this.startGame();
+      }
+    }
+
+    update(dt) {
+      this.elapsed += dt;
+
+      if (this.mode === 'title') {
+        this.water.update(dt, this.player.y, false);
+        this.cameraY = -180 + Math.sin(this.elapsed * 0.35) * 45;
+        this._updatePlatforms(dt);
+        return;
+      }
+
+      if (this.mode !== 'playing') {
+        this.particles.update(dt);
+        return;
+      }
+
+      this._updatePlatforms(dt);
+      this.player.update(dt, this.input.state, this.level, this.sound, this.particles);
+      this._updateOrbs();
+      this.water.update(dt, this.player.y, true);
+      this.particles.update(dt);
+
+      const climbed = Math.max(0, this.level.floorY - (this.player.y + this.player.h));
+      if (climbed > this.maxHeightReached) {
+        this.maxHeightReached = climbed;
+      }
+
+      this.score = this.baseLevelScore + Math.round(this.maxHeightReached / CONFIG.PIXELS_PER_METER);
+      if (this.score > this.bestScore) {
+        this.bestScore = this.score;
+      }
+      this._emitHUD();
+
+      // Smooth vertical camera tracking
+      const targetCamY = this.player.y + CONFIG.CAMERA_OFFSET_Y;
+      this.cameraY += (targetCamY - this.cameraY) * Math.min(1, dt * CONFIG.CAMERA_SMOOTHING);
+
+      if (this.water.isPlayerSubmerged(this.player)) {
+        this._triggerGameOver();
+        return;
+      }
+
+      this._checkExit();
+    }
+
+    _updatePlatforms(dt) {
+      for (let i = 0; i < this.level.platforms.length; i++) {
+        const p = this.level.platforms[i];
+        if (p.type === 'moving' && p.range > 0) {
+          const oldX = p.x;
+          p.x = p.baseX + Math.sin(this.elapsed * p.speed + p.phase) * p.range;
+          p.dx = p.x - oldX;
+        } else {
+          p.dx = 0;
+        }
+
+        if (p.crumbling && !p.broken) {
+          p.crumbleTimer -= dt;
+          if (p.crumbleTimer <= 0) {
+            p.broken = true;
+            this.particles.burst(p.x + p.w * 0.5, p.y + p.h * 0.5, 10, {
+              color: CONFIG.COLORS.platCrumblyTop,
+              speedMin: 40,
+              speedMax: 150,
+              gravity: 500,
+              lifeMax: 0.45
+            });
+          }
+        }
+      }
+    }
+
+    _updateOrbs() {
+      const px = this.player.x + this.player.w * 0.5;
+      const py = this.player.y + this.player.h * 0.5;
+      for (let i = 0; i < this.level.orbs.length; i++) {
+        const o = this.level.orbs[i];
+        if (o.collected) continue;
+        if (Math.hypot(px - o.x, py - o.y) < o.r + 22) {
+          o.collected = true;
+          this.baseLevelScore += CONFIG.ORB_SCORE;
+          this.sound.orb();
+          this.particles.burst(o.x, o.y, 10, {
+            color: CONFIG.COLORS.orb,
+            speedMin: 50,
+            speedMax: 160,
+            gravity: 160,
+            lifeMax: 0.42
+          });
+        }
+      }
+    }
+
+    _checkExit() {
+      const ex = this.level.exit;
+      const overlap =
+        this.player.x + this.player.w > ex.x + 8 &&
+        this.player.x < ex.x + ex.w - 8 &&
+        this.player.y + this.player.h > ex.y + 8 &&
+        this.player.y < ex.y + ex.h;
+
+      if (overlap) {
+        this.baseLevelScore += CONFIG.EXIT_BONUS;
+        this.score = this.baseLevelScore + Math.round(this.maxHeightReached / CONFIG.PIXELS_PER_METER);
+        this._saveBestScore();
+        this._emitHUD();
+        this.sound.clear();
+        this.onLevelClear(this.levelNum, this.score);
+        this._setMode('clear');
+      }
+    }
+
+    _triggerGameOver() {
+      this.player.alive = false;
+      this._saveBestScore();
+      this._emitHUD();
+      this.sound.splash();
+      this.particles.burst(this.player.x + this.player.w * 0.5, this.water.y, 20, {
+        color: CONFIG.COLORS.waterSurface,
+        speedMin: 80,
+        speedMax: 290,
+        angleMin: Math.PI * 1.15,
+        angleMax: Math.PI * 1.85,
+        gravity: 620,
+        lifeMax: 0.7
+      });
+      const heightMeters = Math.round(this.maxHeightReached / CONFIG.PIXELS_PER_METER);
+      this.onGameOver(heightMeters, this.score, this.bestScore);
+      this._setMode('gameover');
+    }
+
+    getRenderSnapshot() {
+      return {
+        level: this.level,
+        player: this.player,
+        water: this.water,
+        particles: this.particles.items,
+        cameraY: this.cameraY,
+        time: this.elapsed,
+        mode: this.mode
+      };
+    }
+  }
+
+  global.FloodEscape = global.FloodEscape || {};
+  global.FloodEscape.GameEngine = GameEngine;
+})(window);
