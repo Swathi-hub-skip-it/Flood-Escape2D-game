@@ -78,7 +78,9 @@
         this.hudProgressFill.style.width = data.progressPct.toFixed(1) + '%';
       }
       if (this.hudProgressText) {
-        this.hudProgressText.textContent = data.heightMeters + 'm';
+        const cur = typeof data.currentHeightMeters === 'number' ? data.currentHeightMeters : data.heightMeters;
+        const max = data.heightMeters;
+        this.hudProgressText.textContent = cur + 'm / MAX ' + max + 'm';
       }
     }
 

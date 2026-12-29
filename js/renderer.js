@@ -76,6 +76,7 @@
       ctx.scale(safeScale, safeScale);
 
       this.drawBuildingInterior(ctx, level);
+      this.drawMaxHeightMarker(ctx, level, snapshot.maxHeightReached);
       this.drawWallsAndRoof(ctx, level);
       this.drawExit(ctx, level.exit, time);
       this.drawPlatforms(ctx, level.platforms, time);
@@ -193,6 +194,30 @@
           ctx.fillRect(w.x - 4, w.y + w.h, w.w + 8, 5);
         }
       }
+    }
+
+    drawMaxHeightMarker(ctx, level, maxHeightReached) {
+      if (!maxHeightReached || maxHeightReached < 40) return;
+      const y = level.floorY - maxHeightReached;
+      const innerL = level.wallThickness;
+      const innerR = level.width - level.wallThickness;
+
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = 'rgba(45, 212, 191, 0.38)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(innerL, y);
+      ctx.lineTo(innerR, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = 'rgba(45, 212, 191, 0.72)';
+      ctx.font = '700 10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'right';
+      const meters = Math.round(maxHeightReached / CONFIG.PIXELS_PER_METER);
+      ctx.fillText('PEAK ' + meters + 'm', innerR - 10, y - 4);
+      ctx.restore();
     }
 
     drawWallsAndRoof(ctx, level) {

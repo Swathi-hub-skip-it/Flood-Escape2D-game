@@ -22,7 +22,10 @@
       this.levelNum = 1;
       this.score = 0;
       this.baseLevelScore = 0;
+      this.currentHeight = 0;
       this.maxHeightReached = 0;
+      this.currentFloor = 1;
+      this.highestFloorReached = 1;
       this.bestScore = this._loadBestScore();
 
       this.level = FE.generateLevel(1);
@@ -67,7 +70,10 @@
         score: this.score,
         bestScore: this.bestScore,
         progressPct: pct,
-        heightMeters: Math.round(this.maxHeightReached / CONFIG.PIXELS_PER_METER)
+        currentHeightMeters: Math.round(this.currentHeight / CONFIG.PIXELS_PER_METER),
+        heightMeters: Math.round(this.maxHeightReached / CONFIG.PIXELS_PER_METER),
+        currentFloor: this.currentFloor,
+        highestFloor: this.highestFloorReached
       });
     }
 
@@ -75,7 +81,10 @@
       this.levelNum = num;
       if (resetScore) this.score = 0;
       this.baseLevelScore = this.score;
+      this.currentHeight = 0;
       this.maxHeightReached = 0;
+      this.currentFloor = 1;
+      this.highestFloorReached = 1;
       this.level = FE.generateLevel(this.levelNum);
       this.player.reset(
         this.level.width * 0.5 - CONFIG.PLAYER_WIDTH * 0.5,
@@ -152,9 +161,17 @@
       this.water.update(dt, this.player.y, true);
       this.particles.update(dt);
 
-      const climbed = Math.max(0, this.level.floorY - (this.player.y + this.player.h));
-      if (climbed > this.maxHeightReached) {
-        this.maxHeightReached = climbed;
+      // Track both current climbing height, peak height, and current building floor
+      this.currentHeight = Math.max(0, this.level.floorY - (this.player.y + this.player.h));
+      if (this.currentHeight > this.maxHeightReached) {
+        this.maxHeightReached = this.currentHeight;
+      }
+
+      const floorCount = (this.level.floors && this.level.floors.length) || 1;
+      const storyH = this.level.totalHeight / floorCount;
+      this.currentFloor = Math.min(floorCount, Math.max(1, Math.floor(this.currentHeight / storyH) + 1));
+      if (this.currentFloor > this.highestFloorReached) {
+        this.highestFloorReached = this.currentFloor;
       }
 
       this.score = this.baseLevelScore + Math.round(this.maxHeightReached / CONFIG.PIXELS_PER_METER);
@@ -266,6 +283,10 @@
         player: this.player,
         water: this.water,
         inDanger: this.mode === 'playing' && this.water.isPlayerInDanger(this.player),
+        currentHeight: this.currentHeight,
+        maxHeightReached: this.maxHeightReached,
+        currentFloor: this.currentFloor,
+        highestFloor: this.highestFloorReached,
         particles: this.particles.items,
         cameraY: this.cameraY,
         time: this.elapsed,
