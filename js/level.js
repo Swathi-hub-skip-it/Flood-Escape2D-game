@@ -86,6 +86,20 @@
     };
   }
 
+  /**
+   * Reusable factory for a configurable checkpoint marker placed on a platform.
+   */
+  function createCheckpoint(def, index) {
+    return {
+      id: def.id || ('cp-' + (index + 1)),
+      x: def.x,
+      y: def.y,
+      w: def.w || 28,
+      h: def.h || 40,
+      activated: false
+    };
+  }
+
   function generateLevel(levelNum) {
     const B = CONFIG.BUILDING;
     const W = CONFIG.WORLD_WIDTH;
@@ -131,6 +145,14 @@
       h: exitH
     };
 
+    // Configurable player spawn & per-level checkpoints
+    const spawn = B.SPAWN
+      ? { x: B.SPAWN.x, y: B.SPAWN.y }
+      : { x: W * 0.5 - CONFIG.PLAYER_WIDTH * 0.5, y: floorY - CONFIG.PLAYER_HEIGHT };
+    const cpMap = B.CHECKPOINTS || {};
+    const cpDefs = cpMap[levelNum] || cpMap[1] || [];
+    const checkpoints = cpDefs.map((def, idx) => createCheckpoint(def, idx));
+
     // Reusable static obstacles (debris, barriers, damaged structural objects)
     const obstacleDefs = B.OBSTACLES || [];
     const obstacles = obstacleDefs.map(def => createObstacle(def));
@@ -146,6 +168,8 @@
       floorY,
       topY,
       totalHeight,
+      spawn,
+      checkpoints,
       platforms,
       obstacles,
       orbs,
@@ -158,6 +182,7 @@
   global.FloodEscape = global.FloodEscape || {};
   global.FloodEscape.createPlatform = createPlatform;
   global.FloodEscape.createObstacle = createObstacle;
+  global.FloodEscape.createCheckpoint = createCheckpoint;
   global.FloodEscape.createBuildingFloors = createBuildingFloors;
   global.FloodEscape.generateLevel = generateLevel;
 })(window);

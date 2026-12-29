@@ -24,6 +24,19 @@
       WINDOW_HEIGHT: 48,
       EXIT_WIDTH: 108,
       EXIT_HEIGHT: 58,
+      // Configurable player spawn position (relative to building ground floor)
+      SPAWN: { x: 436, y: -40 },
+      // Configurable checkpoints per level
+      CHECKPOINTS: {
+        1: [
+          { id: 'cp-1', x: 410, y: -196, w: 28, h: 40 },
+          { id: 'cp-2', x: 180, y: -476, w: 28, h: 40 }
+        ],
+        2: [
+          { id: 'cp-1', x: 635, y: -116, w: 28, h: 40 },
+          { id: 'cp-2', x: 660, y: -486, w: 28, h: 40 }
+        ]
+      },
       // Vertically arranged, easily configurable climbing platform definitions
       PLATFORMS: [
         // Row 1 (ground -> 1st climb)

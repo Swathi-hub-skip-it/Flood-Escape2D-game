@@ -81,6 +81,7 @@
       this.drawExit(ctx, level.exit, time);
       this.drawPlatforms(ctx, level.platforms, time);
       this.drawObstacles(ctx, level.obstacles || []);
+      this.drawCheckpoints(ctx, level.checkpoints || [], time);
       this.drawOrbs(ctx, level.orbs, time);
       if (player.alive || mode === 'title') {
         this.drawPlayer(ctx, player);
@@ -351,6 +352,36 @@
           ctx.fillRect(o.x + o.w * 0.62, o.y + o.h * 0.35, o.w * 0.28, o.h * 0.35);
         }
 
+        ctx.restore();
+      }
+    }
+
+    drawCheckpoints(ctx, checkpoints, time) {
+      for (let i = 0; i < checkpoints.length; i++) {
+        const cp = checkpoints[i];
+        const poleX = cp.x + cp.w * 0.5;
+        const topY = cp.y - cp.h;
+        const color = cp.activated ? CONFIG.COLORS.exitGlow : '#f59e0b';
+        const pulse = cp.activated ? 0.7 + 0.3 * Math.sin(time * 5) : 0.75;
+
+        ctx.save();
+        // Pole
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(poleX, cp.y);
+        ctx.lineTo(poleX, topY);
+        ctx.stroke();
+
+        // Flag / beacon
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(poleX, topY);
+        ctx.lineTo(poleX + 16, topY + 8);
+        ctx.lineTo(poleX, topY + 16);
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
       }
     }

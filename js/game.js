@@ -29,10 +29,8 @@
       this.bestScore = this._loadBestScore();
 
       this.level = FE.generateLevel(1);
-      this.player = new FE.Player(
-        this.level.width * 0.5 - CONFIG.PLAYER_WIDTH * 0.5,
-        this.level.floorY - CONFIG.PLAYER_HEIGHT
-      );
+      this.activeCheckpoint = null;
+      this.player = new FE.Player(this.level.spawn.x, this.level.spawn.y);
       this.water = new FE.FloodWater();
       this.water.reset(1, this.level.floorY);
 
@@ -85,16 +83,22 @@
       this.maxHeightReached = 0;
       this.currentFloor = 1;
       this.highestFloorReached = 1;
+      this.activeCheckpoint = null;
+      // Rebuild fresh level entities (platforms, obstacles, orbs, checkpoints) to prevent duplicates
       this.level = FE.generateLevel(this.levelNum);
-      this.player.reset(
-        this.level.width * 0.5 - CONFIG.PLAYER_WIDTH * 0.5,
-        this.level.floorY - CONFIG.PLAYER_HEIGHT
-      );
+      this.player.reset(this.level.spawn.x, this.level.spawn.y);
       this.water.reset(this.levelNum, this.level.floorY);
       this.particles.clear();
       this.input.reset();
       this.cameraY = this.level.topY * 0.5;
       this._emitHUD();
+    }
+
+    /** Respawns the player at the active checkpoint (or level spawn) with clean velocity & grounded state. */
+    resetToCheckpoint() {
+      const target = this.activeCheckpoint || this.level.spawn;
+      this.player.reset(target.x, target.y - this.player.h * (this.activeCheckpoint ? 1 : 0));
+      this.input.reset();
     }
 
     startGame() {
@@ -157,6 +161,7 @@
 
       this._updatePlatforms(dt);
       this.player.update(dt, this.input.state, this.level, this.sound, this.particles);
+      this._updateCheckpoints();
       this._updateOrbs();
       this.water.update(dt, this.player.y, true);
       this.particles.update(dt);
@@ -214,6 +219,31 @@
               lifeMax: 0.45
             });
           }
+        }
+      }
+    }
+
+    _updateCheckpoints() {
+      const cps = this.level.checkpoints || [];
+      for (let i = 0; i < cps.length; i++) {
+        const cp = cps[i];
+        if (cp.activated) continue;
+        const overlap =
+          this.player.x + this.player.w > cp.x &&
+          this.player.x < cp.x + cp.w &&
+          this.player.y + this.player.h > cp.y - cp.h &&
+          this.player.y < cp.y;
+        if (overlap) {
+          cp.activated = true;
+          this.activeCheckpoint = { x: cp.x, y: cp.y };
+          this.sound.orb();
+          this.particles.burst(cp.x + cp.w * 0.5, cp.y - cp.h * 0.6, 12, {
+            color: CONFIG.COLORS.exitGlow,
+            speedMin: 40,
+            speedMax: 150,
+            gravity: 160,
+            lifeMax: 0.45
+          });
         }
       }
     }
