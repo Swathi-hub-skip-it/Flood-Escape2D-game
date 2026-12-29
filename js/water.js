@@ -3,29 +3,57 @@
 
   const CONFIG = global.FloodEscape.CONFIG;
 
+  /**
+   * Rising floodwater simulation with configurable starting level,
+   * per-level rising speeds, and delta-time-consistent movement.
+   */
   class FloodWater {
     constructor() {
       this.reset(1, 0);
     }
 
-    reset(levelNum, floorY) {
-      this.y = floorY + 260;
-      this.baseSpeed = Math.min(
+    getSpeedForLevel(levelNum) {
+      const table = CONFIG.LEVEL_WATER_SPEEDS || {};
+      if (typeof table[levelNum] === 'number') {
+        return Math.min(CONFIG.MAX_WATER_SPEED, Math.max(0, table[levelNum]));
+      }
+      return Math.min(
         CONFIG.MAX_WATER_SPEED,
-        CONFIG.BASE_WATER_SPEED + (levelNum - 1) * CONFIG.WATER_SPEED_PER_LEVEL
+        CONFIG.BASE_WATER_SPEED + Math.max(0, levelNum - 1) * CONFIG.WATER_SPEED_PER_LEVEL
       );
+    }
+
+    reset(levelNum, floorY, options) {
+      const opts = options || {};
+      const startOffset = typeof opts.startOffset === 'number'
+        ? opts.startOffset
+        : (typeof CONFIG.WATER_START_OFFSET === 'number' ? CONFIG.WATER_START_OFFSET : 34);
+
+      this.floorY = floorY;
+      this.startY = typeof opts.startY === 'number' ? opts.startY : (floorY + startOffset);
+      this.y = this.startY;
+      this.baseSpeed = typeof opts.speed === 'number' ? opts.speed : this.getSpeedForLevel(levelNum);
       this.currentSpeed = this.baseSpeed;
       this.waveTime = 0;
+    }
+
+    setSpeed(speed) {
+      if (typeof speed === 'number' && speed >= 0) {
+        this.baseSpeed = Math.min(CONFIG.MAX_WATER_SPEED, speed);
+        this.currentSpeed = this.baseSpeed;
+      }
+    }
+
+    getHeight() {
+      return Math.max(0, this.startY - this.y);
     }
 
     update(dt, playerY, active) {
       this.waveTime += dt;
       if (!active) return;
 
-      // Rubber-band slightly if the player is very far ahead so tension stays high
-      const distAhead = this.y - playerY;
-      const boost = distAhead > 460 ? 1.55 : distAhead > 320 ? 1.2 : 1.0;
-      this.currentSpeed = this.baseSpeed * boost;
+      // Increase water height continuously using delta time
+      this.currentSpeed = this.baseSpeed;
       this.y -= this.currentSpeed * dt;
     }
 

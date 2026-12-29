@@ -83,10 +83,15 @@
     CAMERA_OFFSET_Y: -60,
     CAMERA_SMOOTHING: 6.5,
 
-    // Water physics
-    BASE_WATER_SPEED: 22,
-    WATER_SPEED_PER_LEVEL: 6,
-    MAX_WATER_SPEED: 85,
+    // Water physics (configurable starting level and per-level rising speeds)
+    WATER_START_OFFSET: 34,
+    LEVEL_WATER_SPEEDS: {
+      1: 26,
+      2: 42
+    },
+    BASE_WATER_SPEED: 26,
+    WATER_SPEED_PER_LEVEL: 10,
+    MAX_WATER_SPEED: 90,
 
     // Visual ambience
     RAIN_DROP_COUNT: 65,
