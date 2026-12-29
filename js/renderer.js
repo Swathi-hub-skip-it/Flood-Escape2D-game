@@ -79,6 +79,7 @@
       this.drawWallsAndRoof(ctx, level);
       this.drawExit(ctx, level.exit, time);
       this.drawPlatforms(ctx, level.platforms, time);
+      this.drawObstacles(ctx, level.obstacles || []);
       this.drawOrbs(ctx, level.orbs, time);
       if (player.alive || mode === 'title') {
         this.drawPlayer(ctx, player);
@@ -261,6 +262,71 @@
         ctx.beginPath();
         this._roundedRect(ctx, x, p.y, p.w, 5, [5, 5, 0, 0]);
         ctx.fill();
+      }
+    }
+
+    drawObstacles(ctx, obstacles) {
+      for (let i = 0; i < obstacles.length; i++) {
+        const o = obstacles[i];
+        ctx.save();
+
+        if (o.type === 'barrier') {
+          // Hazard barricade legs
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(o.x + 6, o.y + 8, 6, o.h - 8);
+          ctx.fillRect(o.x + o.w - 12, o.y + 8, 6, o.h - 8);
+
+          // Main hazard board
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          this._roundedRect(ctx, o.x, o.y, o.w, Math.min(20, o.h * 0.6), 3);
+          ctx.fill();
+
+          // Dark warning stripes
+          ctx.fillStyle = '#1e293b';
+          const barH = Math.min(20, o.h * 0.6);
+          for (let sx = o.x + 6; sx < o.x + o.w - 8; sx += 16) {
+            ctx.fillRect(sx, o.y, 7, barH);
+          }
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(o.x, o.y, o.w, barH);
+        } else if (o.type === 'beam') {
+          // Damaged steel girder block
+          ctx.fillStyle = '#334155';
+          ctx.beginPath();
+          this._roundedRect(ctx, o.x, o.y, o.w, o.h, 3);
+          ctx.fill();
+
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(o.x, o.y, o.w, 6);
+          ctx.fillRect(o.x, o.y + o.h - 6, o.w, 6);
+
+          // Damage crack line
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(o.x + o.w * 0.4, o.y + 2);
+          ctx.lineTo(o.x + o.w * 0.52, o.y + o.h * 0.55);
+          ctx.lineTo(o.x + o.w * 0.44, o.y + o.h - 2);
+          ctx.stroke();
+        } else {
+          // Concrete debris / rubble pile
+          ctx.fillStyle = '#475569';
+          ctx.beginPath();
+          this._roundedRect(ctx, o.x, o.y + o.h * 0.25, o.w, o.h * 0.75, 5);
+          ctx.fill();
+
+          ctx.fillStyle = '#64748b';
+          ctx.beginPath();
+          this._roundedRect(ctx, o.x + o.w * 0.14, o.y, o.w * 0.52, o.h * 0.55, 4);
+          ctx.fill();
+
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(o.x + o.w * 0.62, o.y + o.h * 0.35, o.w * 0.28, o.h * 0.35);
+        }
+
+        ctx.restore();
       }
     }
 

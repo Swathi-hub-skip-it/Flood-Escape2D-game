@@ -136,8 +136,11 @@
       this.applyBounds(level);
 
       const platforms = level.platforms || [];
-      for (let i = 0; i < platforms.length; i++) {
-        const p = platforms[i];
+      const obstacles = level.obstacles || [];
+      const colliders = platforms.concat(obstacles);
+
+      for (let i = 0; i < colliders.length; i++) {
+        const p = colliders[i];
         if (p.broken) continue;
         if (!overlaps(this.x, this.y, this.w, this.h, p.x, p.y, p.w, p.h)) continue;
 
@@ -157,8 +160,8 @@
       this.onGround = false;
       this.applyBounds(level);
 
-      for (let i = 0; i < platforms.length; i++) {
-        const p = platforms[i];
+      for (let i = 0; i < colliders.length; i++) {
+        const p = colliders[i];
         if (p.broken) continue;
 
         const overlapsX = this.x + this.w > p.x + 1 && this.x < p.x + p.w - 1;

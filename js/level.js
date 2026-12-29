@@ -72,6 +72,20 @@
     return floors;
   }
 
+  /**
+   * Reusable factory for static building obstacles (debris, barriers, damaged beams).
+   */
+  function createObstacle(def) {
+    return {
+      x: def.x,
+      y: def.y,
+      w: def.w,
+      h: def.h,
+      type: def.type || 'debris',
+      solid: true
+    };
+  }
+
   function generateLevel(levelNum) {
     const B = CONFIG.BUILDING;
     const W = CONFIG.WORLD_WIDTH;
@@ -117,6 +131,10 @@
       h: exitH
     };
 
+    // Reusable static obstacles (debris, barriers, damaged structural objects)
+    const obstacleDefs = B.OBSTACLES || [];
+    const obstacles = obstacleDefs.map(def => createObstacle(def));
+
     // Reusable building stories with windows & structural girders
     const floors = createBuildingFloors(B, innerLeft, innerWidth, floorY, topY);
     const girders = floors.map(f => f.beamY);
@@ -129,6 +147,7 @@
       topY,
       totalHeight,
       platforms,
+      obstacles,
       orbs,
       exit,
       floors,
@@ -138,6 +157,7 @@
 
   global.FloodEscape = global.FloodEscape || {};
   global.FloodEscape.createPlatform = createPlatform;
+  global.FloodEscape.createObstacle = createObstacle;
   global.FloodEscape.createBuildingFloors = createBuildingFloors;
   global.FloodEscape.generateLevel = generateLevel;
 })(window);

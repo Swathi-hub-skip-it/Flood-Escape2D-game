@@ -51,6 +51,15 @@
         { x: 662, y: -332 },
         { x: 195, y: -512 },
         { x: 675, y: -522 }
+      ],
+      // Reusable static obstacles (debris, barriers, damaged structural objects)
+      // Placed to block unsafe low/corner paths and encourage upward climbing.
+      OBSTACLES: [
+        { x: 52,  y: -38,  w: 64, h: 38, type: 'debris' },
+        { x: 770, y: -44,  w: 78, h: 44, type: 'barrier' },
+        { x: 356, y: -34,  w: 56, h: 34, type: 'beam' },
+        { x: 112, y: -316, w: 46, h: 30, type: 'barrier' },
+        { x: 702, y: -514, w: 44, h: 28, type: 'debris' }
       ]
     },
 
