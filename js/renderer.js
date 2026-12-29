@@ -264,34 +264,79 @@
       const bottomY = player.y + player.h;
       const scaleY = player.squash;
       const scaleX = 1 / scaleY;
+      const isRunning = player.onGround && Math.abs(player.vx) > 20;
+      const stride = isRunning ? Math.sin(player.animTime * 2.2) * 5 : (player.onGround ? 0 : 3);
+      const armSwing = isRunning ? -Math.sin(player.animTime * 2.2) * 5 : (player.onGround ? 0 : -4);
 
       ctx.save();
       ctx.translate(cx, bottomY);
+
+      // Soft ground contact shadow when grounded
+      if (player.onGround) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, 1, player.w * 0.52, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       ctx.scale(scaleX * player.facing, scaleY);
 
-      const stride = player.onGround && Math.abs(player.vx) > 20 ? Math.sin(player.animTime * 2.2) * 5 : 0;
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-9 + stride, -11, 7, 11);
-      ctx.fillRect(2 - stride, -11, 7, 11);
+      // Back arm
+      ctx.fillStyle = '#0369a1';
+      ctx.beginPath();
+      this._roundedRect(ctx, -4 - armSwing * 0.6, -24, 6, 12, 3);
+      ctx.fill();
 
+      // Boots / legs
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      this._roundedRect(ctx, -9 + stride, -11, 7, 11, 2.5);
+      this._roundedRect(ctx, 2 - stride, -11, 7, 11, 2.5);
+      ctx.fill();
+
+      // Survival backpack / oxygen tank
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      this._roundedRect(ctx, -17, -27, 7, 16, 3);
+      ctx.fill();
+      ctx.fillStyle = '#2dd4bf';
+      ctx.beginPath();
+      ctx.arc(-13.5, -23, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rescue suit torso with reflective vest stripe
       ctx.fillStyle = CONFIG.COLORS.playerSuit;
       ctx.beginPath();
-      this._roundedRect(ctx, -12, -28, 24, 20, 6);
+      this._roundedRect(ctx, -11, -28, 22, 19, 6);
       ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-10, -21, 20, 3);
 
-      ctx.fillStyle = '#64748b';
+      // Front arm
+      ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
-      this._roundedRect(ctx, -16, -26, 6, 15, 3);
+      this._roundedRect(ctx, 2 + armSwing * 0.6, -24, 6, 12, 3);
       ctx.fill();
 
+      // Helmet
       ctx.fillStyle = CONFIG.COLORS.playerBody;
       ctx.beginPath();
-      this._roundedRect(ctx, -11, -40, 22, 17, 7);
+      this._roundedRect(ctx, -10.5, -40, 21, 16, 7);
       ctx.fill();
 
+      // Glowing visor
       ctx.fillStyle = CONFIG.COLORS.playerVisor;
       ctx.beginPath();
-      this._roundedRect(ctx, -1, -36, 11, 8, 3);
+      this._roundedRect(ctx, -1, -36, 10.5, 7.5, 3);
+      ctx.fill();
+
+      // Small headlamp glow facing forward
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.14)';
+      ctx.beginPath();
+      ctx.moveTo(9, -32.5);
+      ctx.lineTo(36, -42);
+      ctx.lineTo(36, -22);
+      ctx.closePath();
       ctx.fill();
 
       ctx.restore();

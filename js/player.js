@@ -7,12 +7,16 @@
     constructor(x, y) {
       this.w = CONFIG.PLAYER_WIDTH;
       this.h = CONFIG.PLAYER_HEIGHT;
+      this.spawnX = x;
+      this.spawnY = y;
       this.reset(x, y);
     }
 
     reset(x, y) {
-      this.x = x;
-      this.y = y;
+      if (typeof x === 'number') this.spawnX = x;
+      if (typeof y === 'number') this.spawnY = y;
+      this.x = this.spawnX;
+      this.y = this.spawnY;
       this.vx = 0;
       this.vy = 0;
       this.facing = 1;
@@ -23,6 +27,31 @@
       this.alive = true;
       this.animTime = 0;
       this.squash = 1;
+    }
+
+    /** Keeps the survivor inside the shaft walls and ceiling boundary. */
+    applyBounds(level) {
+      this.wallDir = 0;
+      const minX = level.wallThickness;
+      const maxX = level.width - level.wallThickness - this.w;
+      const minY = level.topY - 120;
+
+      if (this.x <= minX) {
+        this.x = minX;
+        this.vx = Math.max(0, this.vx);
+        this.wallDir = -1;
+      } else if (this.x >= maxX) {
+        this.x = maxX;
+        this.vx = Math.min(0, this.vx);
+        this.wallDir = 1;
+      }
+
+      if (this.y < minY) {
+        this.y = minY;
+        this.vy = Math.max(0, this.vy);
+      }
+
+      return { minX, maxX };
     }
 
     update(dt, input, level, sound, particles) {
@@ -108,24 +137,16 @@
         this.vy = Math.min(this.vy, CONFIG.MAX_FALL_SPEED);
       }
 
-      // Integrate X & wall collision
+      // Integrate X & enforce shaft boundaries
       this.x += this.vx * dt;
-      this.wallDir = 0;
-      const minX = level.wallThickness;
-      const maxX = level.width - level.wallThickness - this.w;
-
-      if (this.x <= minX) {
-        this.x = minX;
-        this.vx = Math.max(0, this.vx);
-        this.wallDir = -1;
-      } else if (this.x >= maxX) {
-        this.x = maxX;
-        this.vx = Math.min(0, this.vx);
-        this.wallDir = 1;
-      }
+      const { minX, maxX } = this.applyBounds(level);
 
       // Integrate Y & one-way platform landing
       this.y += this.vy * dt;
+      if (this.y < level.topY - 120) {
+        this.y = level.topY - 120;
+        this.vy = Math.max(0, this.vy);
+      }
       this.onGround = false;
 
       if (this.vy >= 0) {
