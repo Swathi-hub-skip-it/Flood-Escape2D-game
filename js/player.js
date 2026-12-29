@@ -73,11 +73,14 @@
         this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
       }
 
-      // Horizontal movement
+      // Frame-rate independent horizontal movement (acceleration, turnaround, friction, max speed)
       const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-      const accel = this.onGround ? CONFIG.GROUND_ACCEL : CONFIG.AIR_ACCEL;
 
       if (moveDir !== 0) {
+        const reversing = this.vx !== 0 && Math.sign(this.vx) !== moveDir;
+        const accel = this.onGround
+          ? (reversing ? CONFIG.GROUND_TURN_ACCEL : CONFIG.GROUND_ACCEL)
+          : CONFIG.AIR_ACCEL;
         this.vx += moveDir * accel * dt;
         this.facing = moveDir;
       } else if (this.onGround) {
@@ -85,7 +88,8 @@
         if (Math.abs(this.vx) <= drop) this.vx = 0;
         else this.vx -= Math.sign(this.vx) * drop;
       } else {
-        this.vx *= Math.pow(0.28, dt);
+        this.vx *= Math.pow(CONFIG.AIR_DRAG, dt);
+        if (Math.abs(this.vx) < 2) this.vx = 0;
       }
 
       this.vx = Math.max(-CONFIG.MOVE_SPEED, Math.min(CONFIG.MOVE_SPEED, this.vx));
